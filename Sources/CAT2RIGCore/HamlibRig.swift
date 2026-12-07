@@ -16,6 +16,8 @@ final class HamlibRig: PolledSerialRig, @unchecked Sendable {
     private let lib: HamlibLibrary
     private let rig: OpaquePointer
     let hamlibModel: Int
+    private let extrasLock = NSLock()
+    private var _extras = RigExtras()
     private let hasSMeter: Bool
     private let hasPowerMeter: Bool
 
@@ -145,6 +147,67 @@ final class HamlibRig: PolledSerialRig, @unchecked Sendable {
         recordPTT(on)
         log("PTT \(on ? "ON" : "OFF") (hamlib, \(pttMethod.rawValue))")
         return .ok
+    }
+
+    // MARK: split / CTCSS / funkcje przez Hamlib
+
+    override var extras: RigExtras {
+        extrasLock.lock(); defer { extrasLock.unlock() }
+        return _extras
+    }
+
+    private func remember(_ rc: Int32, _ change: (inout RigExtras) -> Void) -> HamlibErr {
+        if rc == 0 { extrasLock.lock(); change(&_extras); extrasLock.unlock() }
+        return map(rc)
+    }
+
+    override func setSplit(_ on: Bool) -> HamlibErr {
+        let rc = withIO(client: true) {
+            lib.rigSetSplitVFO(rig, HamlibLibrary.vfoCurrent, on ? 1 : 0,
+                               on ? HamlibLibrary.vfoB : HamlibLibrary.vfoA)
+        }
+        return remember(rc) { $0.split = on }
+    }
+
+    override func setSplitFreq(_ hz: Int) -> HamlibErr {
+        guard hz > 0 else { return .einval }
+        let rc = withIO(client: true) { lib.rigSetSplitFreq(rig, HamlibLibrary.vfoCurrent, Double(hz)) }
+        return remember(rc) { $0.txFreq = hz }
+    }
+
+    override func setSplitMode(_ name: String) -> HamlibErr {
+        let mode = name.uppercased().withCString { lib.rigParseMode($0) }
+        guard mode != 0 else { return .einval }
+        let rc = withIO(client: true) {
+            lib.rigSetSplitMode(rig, HamlibLibrary.vfoCurrent, mode, HamlibLibrary.passbandNoChange)
+        }
+        return remember(rc) { $0.txMode = name.uppercased() }
+    }
+
+    override func setCTCSSTone(_ tenths: Int) -> HamlibErr {
+        guard CTCSS.isValid(tenths) else { return .einval }
+        let rc = withIO(client: true) { lib.rigSetCtcssTone(rig, HamlibLibrary.vfoCurrent, UInt32(tenths)) }
+        return remember(rc) { $0.ctcssTenths = tenths }
+    }
+
+    override func setFunc(_ name: String, _ on: Bool) -> HamlibErr {
+        let key = name.uppercased()
+        guard let bit = HamlibLibrary.funcs[key] else { return .enavail }
+        let rc = withIO(client: true) { lib.rigSetFunc(rig, HamlibLibrary.vfoCurrent, bit, on ? 1 : 0) }
+        return remember(rc) {
+            switch key {
+            case "TONE": $0.tone = on
+            case "TSQL": $0.tsql = on
+            default: $0.satmode = on
+            }
+        }
+    }
+
+    override func selectReceiver(_ main: Bool) -> HamlibErr {
+        let rc = withIO(client: true) {
+            "CAT2RIG".withCString { lib.rigSetVFO(rig, main ? HamlibLibrary.vfoMain : HamlibLibrary.vfoSub, $0) }
+        }
+        return map(rc)
     }
 
     override func close() {

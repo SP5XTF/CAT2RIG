@@ -1,6 +1,20 @@
 import Foundation
 import Network
 
+/// Pamięta nieobsługiwane zapytania, żeby każde zalogować tylko raz – klienci (np. WSJT-X
+/// z Hamlib 4.7) powtarzają je co kilka sekund i zalewali log („u TUNER”, „l RFPOWER”).
+final class UnsupportedLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var seen = Set<String>()
+
+    /// true, gdy to zapytanie pojawia się pierwszy raz.
+    func firstTime(_ line: String) -> Bool {
+        let key = line.split(whereSeparator: { $0 == " " || $0 == "\t" }).joined(separator: " ")
+        lock.lock(); defer { lock.unlock() }
+        return seen.insert(key).inserted
+    }
+}
+
 /// Serwer TCP zgodny z rigctld.
 public final class RigctlServer: @unchecked Sendable {
     private let listener: NWListener
@@ -9,6 +23,7 @@ public final class RigctlServer: @unchecked Sendable {
     private let tcpPort: UInt16
     private let queue = DispatchQueue(label: "cat2rig.listener", qos: .userInteractive)
     private var clients: [RigctlClient] = []     // dostęp tylko na `queue`
+    private let unsupported = UnsupportedLog()   // wspólne dla wszystkich połączeń
     public var onFailed: ((String) -> Void)?
     /// Wywoływane, gdy serwer zacznie nasłuchiwać; argument = faktyczny port TCP.
     public var onReady: ((UInt16) -> Void)?
@@ -57,7 +72,8 @@ public final class RigctlServer: @unchecked Sendable {
     }
 
     private func accept(_ conn: NWConnection) {
-        let client = RigctlClient(connection: conn, rig: rig, log: log) { [weak self] c in
+        let client = RigctlClient(connection: conn, rig: rig, log: log,
+                                  unsupported: unsupported) { [weak self] c in
             self?.queue.async { self?.clients.removeAll { $0 === c } }
         }
         clients.append(client)
@@ -83,9 +99,11 @@ final class RigctlClient {
     private var buffer = Data()
     private var closed = false
     private let peer: String
+    private let unsupported: UnsupportedLog
 
     init(connection: NWConnection, rig: RigBackend, log: @escaping (String) -> Void,
-         onClose: @escaping (RigctlClient) -> Void) {
+         unsupported: UnsupportedLog, onClose: @escaping (RigctlClient) -> Void) {
+        self.unsupported = unsupported
         self.conn = connection
         self.rig = rig
         self.log = log
@@ -148,9 +166,16 @@ final class RigctlClient {
                 return
             }
             if !rig.debugFrames && resp.hasPrefix("RPRT") {
-                // komendy ustawiające i błędy zawsze widoczne w logu
-                let note = resp.hasPrefix("RPRT -11") ? "  " + L("(nieobsługiwana komenda)") : ""
-                log("rigctl < \(line)   > \(resp.trimmingCharacters(in: .whitespacesAndNewlines))\(note)")
+                // komendy ustawiające i błędy widoczne w logu; nieobsługiwane zapytania tylko raz
+                let shown = resp.trimmingCharacters(in: .whitespacesAndNewlines)
+                if resp.hasPrefix("RPRT -11") {
+                    if unsupported.firstTime(line) {
+                        log("rigctl < \(line)   > \(shown)  "
+                            + L("(nieobsługiwana komenda – kolejne takie zapytania nie będą logowane)"))
+                    }
+                } else {
+                    log("rigctl < \(line)   > \(shown)")
+                }
             }
             if rig.debugFrames {
                 let shown = line.contains("dump_state") ? "<dump_state>"

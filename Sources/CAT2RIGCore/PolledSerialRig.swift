@@ -121,7 +121,7 @@ class PolledSerialRig: RigBackend, @unchecked Sendable {
 
     /// Zapamiętuje stan PTT (dla podklas, które same obsługują setPTT).
     func recordPTT(_ on: Bool) {
-        lock.lock(); ptt = on; lock.unlock()
+        lock.lock(); ptt = on; power = nil; lock.unlock()
     }
 
     func markCommanded(_ hz: Int) {
@@ -244,10 +244,20 @@ class PolledSerialRig: RigBackend, @unchecked Sendable {
             }
         case .off: break
         }
-        lock.lock(); ptt = on; lock.unlock()
+        lock.lock(); ptt = on; power = nil; lock.unlock()
         log("PTT \(on ? "ON" : "OFF") (\(pttMethod.rawValue))")
         return .ok
     }
+
+    // MARK: split / CTCSS – domyślnie nieobsługiwane (HamlibRig nadpisuje)
+
+    var extras: RigExtras { RigExtras() }
+    func setSplit(_ on: Bool) -> HamlibErr { .enavail }
+    func setSplitFreq(_ hz: Int) -> HamlibErr { .enavail }
+    func setSplitMode(_ name: String) -> HamlibErr { .enavail }
+    func setCTCSSTone(_ tenths: Int) -> HamlibErr { .enavail }
+    func setFunc(_ name: String, _ on: Bool) -> HamlibErr { .enavail }
+    func selectReceiver(_ main: Bool) -> HamlibErr { .enavail }
 
     func close() {
         if state.ptt { _ = setPTT(false) }

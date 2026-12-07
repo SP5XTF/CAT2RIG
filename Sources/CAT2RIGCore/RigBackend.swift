@@ -25,6 +25,9 @@ public struct RigState: Equatable {
     public var sMeterDB: Int? = nil
     /// Moc wyjściowa w % (tylko podczas nadawania); nil – brak odczytu.
     public var powerPercent: Int? = nil
+    /// true: moc jest odczytem względnym (wskazanie miernika radia podczas nadawania,
+    /// bez kalibracji), np. IC-706MKIIG – CI-V nie ma tam komendy odczytu mocy.
+    public var powerRelative = false
 }
 
 /// Wspólny interfejs sterowników radia (Icom/Xiegu CI-V, Yaesu, Kenwood/Elecraft).
@@ -36,6 +39,42 @@ public protocol RigBackend: AnyObject, Sendable {
     func setMode(_ name: String) -> HamlibErr
     func setPTT(_ on: Bool) -> HamlibErr
     func close()
+
+    // Split i CTCSS (komendy rigctl S/s, I/i, X/x, C/c, U/u TONE|TSQL).
+    // Sterowniki, które tego nie obsługują, zwracają .enavail (RPRT -11).
+    var extras: RigExtras { get }
+    func setSplit(_ on: Bool) -> HamlibErr
+    func setSplitFreq(_ hz: Int) -> HamlibErr
+    func setSplitMode(_ name: String) -> HamlibErr
+    /// Subton CTCSS w dziesiątych częściach Hz (88,5 Hz = 885).
+    func setCTCSSTone(_ tenths: Int) -> HamlibErr
+    /// Funkcje TONE (nadawanie subtonu), TSQL (blokada szumów na subton), SATMODE (tryb satelitarny).
+    func setFunc(_ name: String, _ on: Bool) -> HamlibErr
+    /// Wybór odbiornika Main / Sub (IC-9700, IC-7610). Inne nazwy VFO są ignorowane (RPRT 0).
+    func selectReceiver(_ main: Bool) -> HamlibErr
+}
+
+/// Stan split i CTCSS. nil = nieznany (np. radio nie pozwala go odczytać, a nikt go nie ustawił).
+public struct RigExtras: Equatable {
+    public var split: Bool? = nil
+    public var txFreq: Int? = nil
+    public var txMode: String? = nil
+    public var ctcssTenths: Int? = nil
+    public var tone: Bool? = nil
+    public var tsql: Bool? = nil
+    public var satmode: Bool? = nil
+    public init() {}
+}
+
+/// Standardowe subtony CTCSS (dziesiąte części Hz), jak w Hamlib (common_ctcss_list).
+public enum CTCSS {
+    public static let tones: [Int] = [
+        670, 693, 719, 744, 770, 797, 825, 854, 885, 915, 948, 974, 1000, 1035, 1072, 1109,
+        1148, 1188, 1230, 1273, 1318, 1365, 1413, 1462, 1500, 1567, 1598, 1622, 1655, 1679,
+        1713, 1738, 1773, 1799, 1835, 1862, 1899, 1928, 1966, 1995, 2035, 2065, 2107, 2181,
+        2257, 2291, 2336, 2418, 2503, 2541,
+    ]
+    public static func isValid(_ tenths: Int) -> Bool { tones.contains(tenths) }
 }
 
 /// Wykrywanie SCAN – wspólne dla wszystkich sterowników.

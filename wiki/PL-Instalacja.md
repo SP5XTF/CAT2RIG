@@ -1,6 +1,6 @@
 # Instalacja
 
-**Wymagania:** macOS 13 Ventura lub nowszy (Apple Silicon albo Intel) oraz kabel/interfejs CAT lub USB do radia.
+**Wymagania:** macOS 13 Ventura lub nowszy na Macu z **Apple Silicon** (M1 lub nowszy; Maki z Intelem nie są obsługiwane) oraz kabel/interfejs CAT lub USB do radia.
 
 ## Z wydania (zalecane)
 1. Pobierz `CAT2RIG-X.Y.dmg` z [Releases](https://github.com/SP5XTF/CAT2RIG/releases).
@@ -10,7 +10,7 @@
    xattr -dr com.apple.quarantine /Applications/CAT2RIG.app
    ```
 
-Aplikacja jest uniwersalna (Apple Silicon i Intel) i zawiera już bibliotekę **Hamlib** – nic więcej nie trzeba instalować.
+Aplikacja jest zbudowana dla Apple Silicon i zawiera już bibliotekę **Hamlib** – nic więcej nie trzeba instalować.
 
 ## Sterowniki USB
 Większość radiów pojawia się jako `/dev/cu.usbserial-…` bez dodatkowych sterowników. Niektóre interfejsy (np. układ Silicon Labs CP210x w wielu radiach Yaesu i Icom) na starszych macOS wymagają sterownika VCP producenta. Jeśli po podłączeniu radia nie pojawia się nowy port, zainstaluj sterownik i kliknij **Odśwież** w CAT2RIG.

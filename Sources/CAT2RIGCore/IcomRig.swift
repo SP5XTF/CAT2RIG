@@ -12,6 +12,16 @@ public enum CIV {
     static let meter: UInt8 = 0x15          // 15 02 = S-metr, 15 11 = moc
     static let dataMode: UInt8 = 0x1A       // 1A 06 = tryb DATA (USB-D…)
     static let ptt: UInt8 = 0x1C            // 1C 00 = PTT (nie w IC-706)
+    static let split: UInt8 = 0x0F          // 0F 00 / 0F 01 = split wył./wł.
+    static let vfoExchange: [UInt8] = [0xB0] // 07 B0 = zamiana VFO A ↔ B
+    static let tone: UInt8 = 0x1B           // 1B 00 = częstotliwość subtonu (BCD, 0,1 Hz)
+    static let function: UInt8 = 0x16       // 16 42 = TONE, 16 43 = TSQL
+
+    /// Subton 88,5 Hz (885) -> [00 08 85]: 3 bajty BCD, najstarsze cyfry pierwsze.
+    static func toneBCD(_ tenths: Int) -> [UInt8] {
+        let d = String(format: "%06d", tenths).compactMap { $0.wholeNumberValue }
+        return [0, 2, 4].map { UInt8(d[$0] << 4 | d[$0 + 1]) }
+    }
     static let ack: UInt8 = 0xFB
     static let nak: UInt8 = 0xFA
     static let collision: UInt8 = 0xFC
@@ -88,6 +98,10 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
     private var freqChangeTimes: [Date] = []
     private var commandedFreq: Int?          // ostatnia częstotliwość zlecona przez klienta
     private var clientWaiting = 0             // komendy klientów czekające na magistralę CI-V
+    private var _extras = RigExtras()
+    /// Trwa zamiana VFO A ↔ B (split): ramki transceive z częstotliwością VFO B nie zmieniają
+    /// wyświetlacza ani nie liczą się do SCAN.
+    private var swappingVFO = false
 
     /// Wykrywanie SCAN: co najmniej `scanMinChanges` zmian częstotliwości z radia
     /// w oknie `scanWindow` sekund. Zmiany zlecone przez klientów (setFreq) się nie liczą.
@@ -106,7 +120,8 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
         bytes.map { String(format: "%02X", Int($0)) }.joined(separator: " ")
     }
 
-    private let xferLock = NSLock()            // jedna transakcja CI-V naraz
+    // jedna transakcja CI-V naraz; rekurencyjna – sekwencje (zamiana VFO) trzymają ją w całości
+    private let xferLock = NSRecursiveLock()
     private let respCond = NSCondition()
     private var responses: [(cmd: UInt8, data: [UInt8])] = []
 
@@ -155,7 +170,8 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
         let reported = dataMode && ["USB", "LSB", "FM"].contains(mode) ? "PKT" + mode : mode
         return RigState(freq: freq, mode: reported, width: width, ptt: ptt, online: online,
                         scanning: recentChanges >= Self.scanMinChanges,
-                        sMeterDB: ptt ? nil : sMeter, powerPercent: ptt ? power : nil)
+                        sMeterDB: ptt ? nil : sMeter, powerPercent: ptt ? power : nil,
+                        powerRelative: !powerMeterCommand)
     }
 
     // MARK: odbiór
@@ -234,6 +250,7 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
         switch cmd {
         case CIV.trxFreq, CIV.readFreq:
             guard let newFreq = CIV.bcdToFreq(data) else { return }   // uszkodzona ramka
+            if swappingVFO { lastSeen = Date(); return }
             let now = Date()
             // pierwszy odczyt i zmiany zlecone przez klienta to nie SCAN
             if freq != 0 && newFreq != freq && newFreq != commandedFreq {
@@ -244,6 +261,7 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
             lastSeen = now
         case CIV.trxMode, CIV.readMode:
             guard let first = data.first, data.count <= 2 else { return }
+            if swappingVFO { lastSeen = Date(); return }
             if let m = CIV.modes[first] {
                 let filter = data.count > 1 ? data[1] : 2
                 mode = m
@@ -253,7 +271,11 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
         case CIV.meter:
             // odpowiedź na 15 02 (S-metr) / 15 11 (moc): [podkomenda, BCD, BCD]
             if data.count >= 3, let raw = Meters.bcd2(data[1], data[2]) {
-                if data[0] == 0x02 {
+                if data[0] == 0x02 && ptt && !powerMeterCommand {
+                    // Radio bez komendy mocy (np. IC-706MKIIG): podczas nadawania 15 02 zwraca
+                    // wskazanie miernika z wyświetlacza radia (Po) – pokazujemy je jako moc względną.
+                    power = min(100, raw * 100 / Meters.icomRelativeFullScale)
+                } else if data[0] == 0x02 {
                     sMeter = Int(Meters.interpolate(Double(raw), Meters.icomSMeter).rounded())
                 } else if data[0] == 0x11 {
                     power = Int(Meters.interpolate(Double(raw), Meters.icomPower).rounded())
@@ -319,7 +341,8 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
                 pollUnlessClientWaiting(CIV.dataMode, [0x06])
             }
             if state.ptt {
-                if powerMeterCommand { pollUnlessClientWaiting(CIV.meter, [0x11]) }
+                // moc: 15 11 w nowszych Icomach, w starszych wskazanie miernika 15 02
+                pollUnlessClientWaiting(CIV.meter, [powerMeterCommand ? 0x11 : 0x02])
             } else {
                 pollUnlessClientWaiting(CIV.meter, [0x02])
             }
@@ -411,9 +434,95 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
             }
         case .off: break
         }
-        stateLock.lock(); ptt = on; stateLock.unlock()
+        // nowy cykl nadawania – bez starego odczytu mocy
+        stateLock.lock(); ptt = on; power = nil; stateLock.unlock()
         log("PTT \(on ? "ON" : "OFF") (\(pttMethod.rawValue))")
         return .ok
+    }
+
+    // MARK: split i CTCSS
+
+    public var extras: RigExtras {
+        stateLock.lock(); defer { stateLock.unlock() }
+        return _extras
+    }
+
+    private func updateExtras(_ change: (inout RigExtras) -> Void) {
+        stateLock.lock(); change(&_extras); stateLock.unlock()
+    }
+
+    public func setSplit(_ on: Bool) -> HamlibErr {
+        let (rc, _) = clientXfer(CIV.split, [on ? 0x01 : 0x00])
+        if rc == .ok { updateExtras { $0.split = on } }
+        return rc
+    }
+
+    /// Komenda na VFO nadawczym (B): zamiana A↔B, komenda, zamiana z powrotem – w jednej
+    /// transakcji, żeby odpytywanie nie odczytało VFO B jako częstotliwości odbioru.
+    private func onTxVFO(_ cmd: UInt8, _ data: [UInt8]) -> HamlibErr {
+        stateLock.lock(); clientWaiting += 1; stateLock.unlock()
+        defer { stateLock.lock(); clientWaiting -= 1; stateLock.unlock() }
+        xferLock.lock(); defer { xferLock.unlock() }
+        _ = xfer(CIV.selectVFO, retries: 0, quiet: true)           // z pamięci na VFO
+        stateLock.lock(); swappingVFO = true; stateLock.unlock()
+        defer { stateLock.lock(); swappingVFO = false; stateLock.unlock() }
+        let (x1, _) = xfer(CIV.selectVFO, CIV.vfoExchange)
+        guard x1 == .ok else { return x1 }
+        let (rc, _) = xfer(cmd, data)
+        let (x2, _) = xfer(CIV.selectVFO, CIV.vfoExchange)
+        if x2 != .ok {
+            log(L("Uwaga: nie udało się przywrócić VFO A po ustawieniu częstotliwości nadawania"))
+        }
+        return rc
+    }
+
+    public func setSplitFreq(_ hz: Int) -> HamlibErr {
+        guard hz > 0, hz < 10_000_000_000 else { return .einval }
+        let rc = onTxVFO(CIV.setFreq, CIV.freqToBCD(hz))
+        if rc == .ok { updateExtras { $0.txFreq = hz } }
+        return rc
+    }
+
+    public func setSplitMode(_ name: String) -> HamlibErr {
+        guard let code = CIV.hamlibToCiv[name.uppercased()], let m = CIV.modes[code] else {
+            return .einval
+        }
+        let rc = onTxVFO(CIV.setMode, [code])
+        if rc == .ok { updateExtras { $0.txMode = m } }
+        return rc
+    }
+
+    public func setCTCSSTone(_ tenths: Int) -> HamlibErr {
+        guard CTCSS.isValid(tenths) else { return .einval }
+        let (rc, _) = clientXfer(CIV.tone, [0x00] + CIV.toneBCD(tenths))
+        if rc == .ok { updateExtras { $0.ctcssTenths = tenths } }
+        return rc
+    }
+
+    public func setFunc(_ name: String, _ on: Bool) -> HamlibErr {
+        let sub: UInt8
+        switch name.uppercased() {
+        case "TONE": sub = 0x42
+        case "TSQL": sub = 0x43
+        case "SATMODE": sub = 0x5A          // IC-9700 (16 5A)
+        default: return .enavail
+        }
+        let (rc, _) = clientXfer(CIV.function, [sub, on ? 0x01 : 0x00])
+        if rc == .ok {
+            updateExtras {
+                switch sub {
+                case 0x42: $0.tone = on
+                case 0x43: $0.tsql = on
+                default: $0.satmode = on
+                }
+            }
+        }
+        return rc
+    }
+
+    /// 07 D0 = odbiornik Main, 07 D1 = Sub (IC-9700, IC-7610).
+    public func selectReceiver(_ main: Bool) -> HamlibErr {
+        clientXfer(CIV.selectVFO, [main ? 0xD0 : 0xD1]).0
     }
 
     public func close() {

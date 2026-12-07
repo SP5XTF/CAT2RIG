@@ -1,0 +1,23 @@
+{
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "foreground.png",
+          "name": "foreground"
+        }
+      ]
+    },
+    {
+      "layers": [
+        {
+          "image-name": "background.png",
+          "name": "background"
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

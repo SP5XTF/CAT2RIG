@@ -86,6 +86,27 @@ final class HamlibTests: XCTestCase {
         XCTAssertEqual(RigctlProtocol.dispatch(rig, "T 0"), "RPRT 0\n")
     }
 
+    func testSplitAndToneThroughHamlib() throws {
+        _ = try library()
+        let rig = try RigFactory.openHamlib(model: 1, portPath: "", baud: 9600, stopBits: 1,
+                                            rtsCts: false, civAddress: nil, pttMethod: .cat,
+                                            pttPortPath: nil, pollInterval: 0.05, log: { _ in })
+        addTeardownBlock { rig.close() }
+        XCTAssertTrue(waitUntil { rig.state.online })
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "S 1 VFOB"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "s"), "1\nVFOB\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "I 145850000"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "i"), "145850000\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "X FM 0"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "C 670"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "c"), "670\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "U TONE 1"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "u TONE"), "1\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "U SATMODE 1"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "V Main"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "S 0 VFOA"), "RPRT 0\n")
+    }
+
     func testMissingPortReportsError() throws {
         _ = try library()
         XCTAssertThrowsError(

@@ -108,10 +108,41 @@ final class RigctlServerTests: XCTestCase {
         XCTAssertEqual(c2.readLines(1), ["144174000"])
     }
 
+    func testUnsupportedQueryLoggedOnce() throws {
+        let lines = LogBox()
+        let s2 = try RigctlServer(rig: rig, port: 0, lan: false, log: { lines.add($0) })
+        let ready = expectation(description: "drugi serwer")
+        var p2: UInt16 = 0
+        s2.onReady = { p2 = $0; ready.fulfill() }
+        s2.start()
+        wait(for: [ready], timeout: 5)
+        defer { s2.stop() }
+
+        for _ in 0..<2 {                                       // dwa połączenia, jak WSJT-X po ponownym starcie
+            let c = try TestTCPClient(port: p2)
+            for _ in 0..<3 {
+                c.send("l RFPOWER\nu TUNER\n")
+                XCTAssertEqual(c.readLines(2), ["RPRT -11", "RPRT -11"])
+            }
+        }
+        Thread.sleep(forTimeInterval: 0.2)
+        XCTAssertEqual(lines.all.filter { $0.contains("l RFPOWER") }.count, 1)
+        XCTAssertEqual(lines.all.filter { $0.contains("u TUNER") }.count, 1)
+    }
+
     func testStopRefusesNewConnections() throws {
         server.stop()
         server = nil
         Thread.sleep(forTimeInterval: 0.2)
         XCTAssertThrowsError(try TestTCPClient(port: port))
     }
+}
+
+
+/// Zbiera wpisy logu z różnych wątków.
+final class LogBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lines: [String] = []
+    func add(_ s: String) { lock.lock(); lines.append(s); lock.unlock() }
+    var all: [String] { lock.lock(); defer { lock.unlock() }; return lines }
 }

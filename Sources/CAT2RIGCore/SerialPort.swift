@@ -199,11 +199,24 @@ public struct SerialPortInfo: Hashable {
     }
 
     /// Tekst do listy portów: "/dev/cu.usbserial-1420 – USB Serial (A1B2C3)".
-    public var label: String {
+    public var label: String { label(among: []) }
+
+    /// Etykieta z literą portu (A, B…), gdy to samo urządzenie USB ma kilka portów –
+    /// np. „Dual RS232” (FTDI FT2232): jeden port CAT/CI-V, drugi do PTT.
+    public func label(among all: [SerialPortInfo]) -> String {
         var extra = [String]()
         if let p = product, !p.isEmpty { extra.append(p) }
+        if let i = interface, all.contains(where: { $0.path != path && $0.isSameDevice(as: self) }) {
+            extra.append(L("port %@", String(UnicodeScalar(UInt8(65 + min(max(i, 0), 25))))))
+        }
         if let s = serialNumber, !s.isEmpty { extra.append("(\(s))") }
         return extra.isEmpty ? path : path + "  –  " + extra.joined(separator: " ")
+    }
+
+    /// To samo fizyczne urządzenie USB (producent, model, numer seryjny), inny port.
+    public func isSameDevice(as other: SerialPortInfo) -> Bool {
+        vendorID != nil && vendorID == other.vendorID && productID == other.productID
+            && (serialNumber ?? "") == (other.serialNumber ?? "")
     }
 }
 

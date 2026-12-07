@@ -82,7 +82,8 @@ final class BridgeModel: ObservableObject {
     @Published var stopping = false
 
     func portLabel(_ path: String) -> String {
-        portInfos[path]?.label ?? path
+        guard let info = portInfos[path] else { return path }
+        return info.label(among: Array(portInfos.values))
     }
 
     /// Odświeża listę portów razem z danymi USB.
@@ -136,6 +137,10 @@ final class BridgeModel: ObservableObject {
     /// S-metr (dB wzgl. S9) i moc (%) – nil, gdy radio/sterownik nie podaje
     @Published var sMeterDB: Int?
     @Published var powerPercent: Int?
+    @Published var powerRelative = false
+    /// Szczyt mocy (peak hold) – trzymany 2 s, potem opada do bieżącej wartości.
+    @Published var powerPeak: Int?
+    private var powerPeakTime = Date.distantPast
     @Published var logLines: [LogLine] = []
     @Published var errorMessage: String?
     @Published var testFreqMHz = "145.500"
@@ -527,6 +532,15 @@ final class BridgeModel: ObservableObject {
         tx = s.ptt
         sMeterDB = s.online ? s.sMeterDB : nil
         powerPercent = s.online ? s.powerPercent : nil
+        powerRelative = s.powerRelative
+        if let p = powerPercent, s.ptt {
+            if p >= (powerPeak ?? 0) || Date().timeIntervalSince(powerPeakTime) > 2 {
+                powerPeak = p
+                powerPeakTime = Date()
+            }
+        } else {
+            powerPeak = nil
+        }
         if s.scanning != scanning {
             scanning = s.scanning
             appendLog(scanning ? L("SCAN: szybkie zmiany częstotliwości (radio skanuje)")
@@ -732,7 +746,8 @@ struct ContentView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 5))
             }
 
-            MeterRow(tx: m.tx, sMeterDB: m.sMeterDB, powerPercent: m.powerPercent, running: m.running)
+            MeterRow(tx: m.tx, sMeterDB: m.sMeterDB, powerPercent: m.powerPercent,
+                     powerPeak: m.powerPeak, powerRelative: m.powerRelative, running: m.running)
 
             ScrollViewReader { proxy in
                 ScrollView {
@@ -828,6 +843,8 @@ struct MeterRow: View {
     let tx: Bool
     let sMeterDB: Int?
     let powerPercent: Int?
+    let powerPeak: Int?
+    let powerRelative: Bool
     let running: Bool
 
     private static let sTicks: [(Double, String)] = [
@@ -841,9 +858,12 @@ struct MeterRow: View {
         if tx {
             MeterBar(title: "PO",
                      fraction: powerPercent.map { Double($0) / 100 },
-                     text: powerPercent.map { "\($0) %" } ?? "—",
-                     color: .red, ticks: Self.powerTicks)
-                .help("Moc wyjściowa w procentach mocy maksymalnej (gdy radio ją podaje)")
+                     text: powerPercent.map { powerRelative ? "≈\($0) %" : "\($0) %" } ?? "—",
+                     color: .red, ticks: Self.powerTicks,
+                     peak: powerPeak.map { Double($0) / 100 })
+                .help(powerRelative
+                      ? "Moc względna: wskazanie miernika radia podczas nadawania (bez kalibracji)"
+                      : "Moc wyjściowa w procentach mocy maksymalnej (gdy radio ją podaje)")
         } else {
             MeterBar(title: "S",
                      fraction: sMeterDB.map(Meters.sFraction),
@@ -861,6 +881,8 @@ struct MeterBar: View {
     let text: String
     let color: Color
     let ticks: [(Double, String)]
+    /// Znacznik szczytu (peak hold), 0…1.
+    var peak: Double? = nil
 
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
@@ -873,6 +895,11 @@ struct MeterBar: View {
                         RoundedRectangle(cornerRadius: 3).fill(Color.gray.opacity(0.18))
                         RoundedRectangle(cornerRadius: 3).fill(color)
                             .frame(width: max(0, g.size.width * CGFloat(min(1, fraction ?? 0))))
+                        if let p = peak, p > 0 {
+                            Rectangle().fill(color.opacity(0.9))
+                                .frame(width: 2)
+                                .offset(x: max(0, g.size.width * CGFloat(min(1, p)) - 2))
+                        }
                     }
                 }
                 .frame(height: 10)

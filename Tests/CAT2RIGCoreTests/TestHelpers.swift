@@ -20,6 +20,14 @@ final class FakeRadio: SerialTransport {
     private var _sRaw = 120                  // S-metr 0–255 (120 = S9)
     private var _poRaw = 143                 // miernik mocy 0–255 (143 ≈ 50 %)
     private var _civPTT = false
+    // drugi VFO, split, subton i funkcje (16 42 TONE, 16 43 TSQL, 16 5A SATMODE)
+    private var _freqB = 145_850_000
+    private var _modeB: UInt8 = 0x05
+    private var _split = false
+    private var _tone: [UInt8] = [0, 0x08, 0x85]
+    private var _funcs: [UInt8: Bool] = [:]
+    private var _receiver: UInt8 = 0xD0
+    private var _exchanges = 0
 
     // scenariusz
     private var _silent = false
@@ -46,6 +54,14 @@ final class FakeRadio: SerialTransport {
     }
 
     var freq: Int { locked { _freq } }
+    var freqB: Int { locked { _freqB } }
+    var modeB: UInt8 { locked { _modeB } }
+    var split: Bool { locked { _split } }
+    var toneBytes: [UInt8] { locked { _tone } }
+    func function(_ sub: UInt8) -> Bool { locked { _funcs[sub] ?? false } }
+    var receiver: UInt8 { locked { _receiver } }
+    /// Liczba zamian VFO A↔B – po każdej sekwencji split powinna być parzysta.
+    var exchanges: Int { locked { _exchanges } }
     var dataMode: UInt8 { locked { _dataMode } }
     var sRaw: Int {
         get { locked { _sRaw } }
@@ -166,6 +182,21 @@ final class FakeRadio: SerialTransport {
             }
         case 0x07:
             if data.isEmpty { _memoryMode = false }
+            if data == [0xB0] {                                       // zamiana VFO A ↔ B
+                swap(&_freq, &_freqB)
+                swap(&_mode, &_modeB)
+                _exchanges += 1
+            }
+            if data == [0xD0] || data == [0xD1] { _receiver = data[0] }
+            reply([0xFB])
+        case 0x0F where data.count == 1:
+            _split = data[0] == 0x01
+            reply([0xFB])
+        case 0x1B where data.count == 4 && data[0] == 0x00:
+            _tone = Array(data[1...])
+            reply([0xFB])
+        case 0x16 where data.count == 2 && [0x42, 0x43, 0x5A].contains(data[0]):
+            _funcs[data[0]] = data[1] != 0
             reply([0xFB])
         case 0x1A where data.first == 0x06:
             if data.count == 1 {

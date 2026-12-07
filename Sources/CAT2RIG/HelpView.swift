@@ -128,6 +128,17 @@ enum HelpContent {
         Najpierw uruchamiaj CAT2RIG, potem WSJT-X. Portu CAT nie ustawiaj w WSJT-X – otwiera go \
         tylko CAT2RIG.
         """),
+        HelpSection(title: "Split, subton CTCSS, satelity", body: """
+        Programy takie jak **QSO Studio** albo WSJT-X ze *Split Operation: Rig* mogą przez CAT2RIG \
+        włączać split, ustawiać częstotliwość i emisję nadawania (VFO B), subton CTCSS, funkcje \
+        TONE / TSQL, tryb satelitarny (IC-9700) i wybierać odbiornik Main / Sub. Działa to ze \
+        sterownikami **Icom/Xiegu** i **Hamlib**. Pozostałe sterowniki wbudowane odpowiadają \
+        „nieobsługiwane” – program wtedy sam przełącza VFO albo używa „Fake It”.
+
+        Częstotliwość nadawania CAT2RIG ustawia przez chwilową zamianę VFO A ↔ B; w tym czasie \
+        wyświetlacz i odczyty dla klientów nie zmieniają się. IC-706MKIIG obsługuje split, TONE \
+        i TSQL, ale częstotliwość subtonu ustawia się w nim tylko z menu radia.
+        """),
         HelpSection(title: "PTT", body: """
         • **CAT** – nadawanie komendą CAT (CI-V 1C 00, Yaesu TX1;, Kenwood TX;, FT-817 0x08).
         • **RTS / DTR** – linią interfejsu, na porcie CAT albo na osobnym **Porcie PTT** \
@@ -143,7 +154,10 @@ enum HelpContent {
         • **Wskaźnik S / PO** – podczas odbioru S-metr (S1…S9, S9+20…+60), podczas nadawania moc \
         w procentach mocy maksymalnej. Wartości pochodzą z radia: S-metr podają Icom/Xiegu, nowsze \
         Yaesu, FT-817/857/897 i radia przez Hamlib; moc – nowsze Icomy (IC-7100/7300/705/9700/7610), \
-        nowsze Yaesu, FT-817/857/897 i część radiów przez Hamlib. Kreska „—” oznacza brak odczytu. \
+        nowsze Yaesu, FT-817/857/897 i część radiów przez Hamlib. Starsze Icomy i Xiegu (np. \
+        IC-706MKIIG) nie mają komendy odczytu mocy – podczas nadawania pokazujemy wtedy wskazanie \
+        miernika radia jako moc względną „≈ %”. Kreska na pasku PO to szczyt mocy z ostatnich 2 s. \
+        Kreska „—” oznacza brak odczytu. \
         Odczyty są przybliżone (kalibracja jak w Hamlib). Programy klienckie mogą je odczytać \
         komendami `l STRENGTH` i `l RFPOWER_METER`.
         • **SCAN** – zapala się na pomarańczowo przy szybkich zmianach częstotliwości \
@@ -261,6 +275,17 @@ enum HelpContent {
 
         Start CAT2RIG first, then WSJT-X. Don't set the CAT port in WSJT-X – only CAT2RIG opens it.
         """),
+        HelpSection(title: "Split, CTCSS tone, satellites", body: """
+        Programs such as **QSO Studio**, or WSJT-X with *Split Operation: Rig*, can use CAT2RIG to \
+        turn split on and off, set the TX frequency and mode (VFO B), the CTCSS tone, the TONE / TSQL \
+        functions and satellite mode (IC-9700), and pick the Main / Sub receiver. This works with \
+        the **Icom/Xiegu** and **Hamlib** drivers. Other built-in drivers answer “unsupported” – the \
+        program then switches VFOs itself or uses “Fake It”.
+
+        CAT2RIG sets the TX frequency by briefly exchanging VFO A ↔ B; the display and client \
+        readings don't change meanwhile. The IC-706MKIIG supports split, TONE and TSQL, but its \
+        tone frequency can only be set in the radio's menu.
+        """),
         HelpSection(title: "PTT", body: """
         • **CAT** – transmit by CAT command (CI-V 1C 00, Yaesu TX1;, Kenwood TX;, FT-817 0x08).
         • **RTS / DTR** – by an interface line, on the CAT port or a separate **PTT port** \
@@ -276,7 +301,9 @@ enum HelpContent {
         • **S / PO meter** – S-meter while receiving (S1…S9, S9+20…+60), output power in percent of \
         maximum while transmitting. Values come from the radio: S-meter on Icom/Xiegu, newer Yaesu, \
         FT-817/857/897 and radios via Hamlib; power on newer Icoms (IC-7100/7300/705/9700/7610), newer \
-        Yaesu, FT-817/857/897 and some radios via Hamlib. A dash “—” means no reading. Readings are \
+        Yaesu, FT-817/857/897 and some radios via Hamlib. Older Icoms and Xiegu (e.g. IC-706MKIIG) \
+        have no power-read command – while transmitting their meter reading is shown as relative \
+        power “≈ %”. The tick on the PO bar is the peak of the last 2 s. A dash “—” means no reading. Readings are \
         approximate (Hamlib calibration). Client programs can read them with `l STRENGTH` and \
         `l RFPOWER_METER`.
         • **SCAN** – orange on rapid frequency changes (at least 4 within 2 s), e.g. when the \

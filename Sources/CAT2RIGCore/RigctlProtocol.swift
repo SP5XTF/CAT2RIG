@@ -34,7 +34,7 @@ public enum RigctlProtocol {
         "0",            // announces
         "10",           // preamp
         "20",           // tłumik
-        "0x0", "0x0",   // funkcje get/set
+        "0x4000030", "0x4000030", // funkcje get/set: TONE (0x10), TSQL (0x20), SATMODE (1<<26)
         "0x140000000", "0x0",   // poziomy get (STRENGTH, RFPOWER_METER) / set
         "0x0", "0x0",   // parametry get/set
         "vfo_ops=0x0",
@@ -60,6 +60,10 @@ public enum RigctlProtocol {
         "\\get_split_vfo": "s", "\\set_split_vfo": "S",
         "\\quit": "q",
         "\\get_level": "l",
+        "\\get_func": "u", "\\set_func": "U",
+        "\\get_split_freq": "i", "\\set_split_freq": "I",
+        "\\get_split_mode": "x", "\\set_split_mode": "X",
+        "\\get_ctcss_tone": "c", "\\set_ctcss_tone": "C",
     ]
 
     static func rprt(_ e: HamlibErr) -> String { "RPRT \(e.rawValue)\n" }
@@ -117,17 +121,69 @@ public enum RigctlProtocol {
         case "v":
             return "VFOA\n"
         case "V":
-            return rprt(.ok)
+            // Main / Sub – wybór odbiornika (IC-9700, IC-7610); VFOA, VFOB, currVFO itd. bez zmian
+            // (WSJT-X wysyła je często i nie mogą przełączać radia)
+            switch args.first?.lowercased() {
+            case "main": return rprt(rig.selectReceiver(true))
+            case "sub": return rprt(rig.selectReceiver(false))
+            default: return rprt(.ok)
+            }
         case "s":
-            return "0\nVFOA\n"
+            return (rig.extras.split ?? false) ? "1\nVFOB\n" : "0\nVFOA\n"
+
+        case "i":
+            let e = rig.extras, s = rig.state
+            if let f = e.txFreq { return "\(f)\n" }
+            return s.online ? "\(s.freq)\n" : rprt(.etimeout)     // bez splitu nadajemy na częstotliwości odbioru
+        case "I":
+            guard let a = args.first, let v = Double(a) else { return rprt(.einval) }
+            return rprt(rig.setSplitFreq(Int(v.rounded())))
+
+        case "x":
+            let e = rig.extras, s = rig.state
+            if let m = e.txMode { return "\(m)\n\(ModeWidths.width(for: m))\n" }
+            return s.online ? "\(s.mode)\n\(s.width)\n" : rprt(.etimeout)
+        case "X":
+            guard let a = args.first else { return rprt(.einval) }
+            return rprt(rig.setSplitMode(a))
+
+        case "c":
+            guard let t = rig.extras.ctcssTenths else { return rprt(.enavail) }
+            return "\(t)\n"
+        case "C":
+            guard let a = args.first, let v = Double(a) else { return rprt(.einval) }
+            // rigctl podaje subton w dziesiątych Hz (885); akceptujemy też 88.5
+            let tenths = v < 300 && a.contains(".") ? Int((v * 10).rounded()) : Int(v.rounded())
+            return rprt(rig.setCTCSSTone(tenths))
+
+        case "u":
+            switch args.first?.uppercased() {
+            case "TONE":
+                guard let on = rig.extras.tone else { return rprt(.enavail) }
+                return on ? "1\n" : "0\n"
+            case "TSQL":
+                guard let on = rig.extras.tsql else { return rprt(.enavail) }
+                return on ? "1\n" : "0\n"
+            case "SATMODE":
+                guard let on = rig.extras.satmode else { return rprt(.enavail) }
+                return on ? "1\n" : "0\n"
+            default:
+                return rprt(.enavail)
+            }
+        case "U":
+            guard args.count >= 2, let f = args.first else { return rprt(.einval) }
+            return rprt(rig.setFunc(f, args[1] != "0"))
         case "l":
             // S-metr i moc (gdy radio/sterownik je podaje)
             let s = rig.state
             switch args.first?.uppercased() {
             case "STRENGTH":
+                guard s.online else { return rprt(.etimeout) }   // radio nie odpowiada – to nie „nieobsługiwane”
+                if s.ptt { return "-54\n" }                     // podczas nadawania S-metra nie ma – S0
                 guard let db = s.sMeterDB else { return rprt(.enavail) }
                 return "\(db)\n"
             case "RFPOWER_METER":
+                guard s.online else { return rprt(.etimeout) }
                 guard s.ptt else { return "0.000000\n" }
                 guard let p = s.powerPercent else { return rprt(.enavail) }
                 return String(format: "%.6f\n", Double(p) / 100)
@@ -135,7 +191,11 @@ public enum RigctlProtocol {
                 return rprt(.enavail)
             }
         case "S":
-            return rprt((args.first ?? "0") == "0" ? .ok : .enavail)
+            guard let a = args.first else { return rprt(.einval) }
+            let on = a != "0"
+            let rc = rig.setSplit(on)
+            // radio bez splitu przez CAT: „split wyłączony” to dla niego stan normalny
+            return rprt(rc == .enavail && !on ? .ok : rc)
 
         default:
             return rprt(.enavail)

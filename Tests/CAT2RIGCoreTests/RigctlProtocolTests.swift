@@ -34,6 +34,8 @@ final class RigctlProtocolTests: XCTestCase {
         let offline = makeRig(silent, waitOnline: false)
         XCTAssertEqual(RigctlProtocol.dispatch(offline, "f"), "RPRT -5\n")
         XCTAssertEqual(RigctlProtocol.dispatch(offline, "m"), "RPRT -5\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(offline, "l STRENGTH"), "RPRT -5\n",
+                       "radio milczy – to nie „komenda nieobsługiwana”")
     }
 
     // MARK: ustawianie
@@ -100,7 +102,96 @@ final class RigctlProtocolTests: XCTestCase {
         XCTAssertEqual(cmd("\\set_vfo VFOB"), "RPRT 0\n")
         XCTAssertEqual(cmd("s"), "0\nVFOA\n")
         XCTAssertEqual(cmd("S 0 VFOA"), "RPRT 0\n")
-        XCTAssertEqual(cmd("S 1 VFOB"), "RPRT -11\n")                 // split niedostępny
+        XCTAssertFalse(radio.split)
+    }
+
+    // MARK: split, CTCSS, TONE/TSQL/SATMODE, Main/Sub (np. QSO Studio)
+
+    func testSplitOnOff() {
+        XCTAssertEqual(cmd("S 1 VFOB"), "RPRT 0\n")
+        XCTAssertTrue(radio.split)
+        XCTAssertEqual(cmd("s"), "1\nVFOB\n")
+        XCTAssertEqual(cmd("\\set_split_vfo 0 VFOA"), "RPRT 0\n")
+        XCTAssertFalse(radio.split)
+        XCTAssertEqual(cmd("s"), "0\nVFOA\n")
+        XCTAssertEqual(cmd("S"), "RPRT -1\n")
+    }
+
+    func testSplitFrequencyAndModeGoToVFOB() {
+        XCTAssertEqual(cmd("S 1 VFOB"), "RPRT 0\n")
+        XCTAssertEqual(cmd("I 145850000"), "RPRT 0\n")
+        XCTAssertEqual(radio.freqB, 145_850_000, "częstotliwość nadawania trafia do VFO B")
+        XCTAssertEqual(radio.freq, 14_074_000, "VFO A (odbiór) bez zmian")
+        XCTAssertEqual(radio.exchanges % 2, 0, "VFO A wraca na miejsce")
+        XCTAssertEqual(cmd("i"), "145850000\n")
+
+        XCTAssertEqual(cmd("X FM 0"), "RPRT 0\n")
+        XCTAssertEqual(radio.modeB, 0x05)
+        XCTAssertEqual(radio.mode, 0x01, "emisja VFO A bez zmian")
+        XCTAssertEqual(cmd("x"), "FM\n15000\n")
+        XCTAssertEqual(cmd("\\set_split_freq 435300000"), "RPRT 0\n")
+        XCTAssertEqual(radio.freqB, 435_300_000)
+        XCTAssertEqual(cmd("I abc"), "RPRT -1\n")
+        XCTAssertEqual(cmd("X XYZ 0"), "RPRT -1\n")
+        // zamiany VFO nie mogą zmienić częstotliwości odbioru widocznej dla klientów
+        XCTAssertTrue(waitUntil { self.cmd("f") == "14074000\n" })
+    }
+
+    func testSplitFreqWithoutSplitReturnsRxFrequency() {
+        XCTAssertEqual(cmd("i"), "14074000\n")
+        XCTAssertEqual(cmd("x"), "USB\n2400\n")
+    }
+
+    func testCTCSSTone() {
+        XCTAssertEqual(cmd("c"), "RPRT -11\n", "nieznany, dopóki nikt nie ustawi")
+        XCTAssertEqual(cmd("C 670"), "RPRT 0\n")                       // 67,0 Hz
+        XCTAssertEqual(radio.toneBytes, [0x00, 0x06, 0x70])
+        XCTAssertEqual(cmd("c"), "670\n")
+        XCTAssertEqual(cmd("C 1318"), "RPRT 0\n")                      // 131,8 Hz
+        XCTAssertEqual(radio.toneBytes, [0x00, 0x13, 0x18])
+        XCTAssertEqual(cmd("C 88.5"), "RPRT 0\n", "zapis w Hz też działa")
+        XCTAssertEqual(radio.toneBytes, [0x00, 0x08, 0x85])
+        XCTAssertEqual(cmd("C 1234"), "RPRT -1\n", "nie ma takiego subtonu")
+        XCTAssertEqual(cmd("\\set_ctcss_tone 1000"), "RPRT 0\n")
+        XCTAssertEqual(cmd("\\get_ctcss_tone"), "1000\n")
+    }
+
+    func testToneTsqlSatmode() {
+        XCTAssertEqual(cmd("U TONE 1"), "RPRT 0\n")
+        XCTAssertTrue(radio.function(0x42))
+        XCTAssertEqual(cmd("u TONE"), "1\n")
+        XCTAssertEqual(cmd("U TONE 0"), "RPRT 0\n")
+        XCTAssertFalse(radio.function(0x42))
+        XCTAssertEqual(cmd("u TONE"), "0\n")
+        XCTAssertEqual(cmd("U TSQL 1"), "RPRT 0\n")
+        XCTAssertTrue(radio.function(0x43))
+        XCTAssertEqual(cmd("U SATMODE 1"), "RPRT 0\n")
+        XCTAssertTrue(radio.function(0x5A))
+        XCTAssertEqual(cmd("u SATMODE"), "1\n")
+        XCTAssertEqual(cmd("U SATMODE 0"), "RPRT 0\n")
+        XCTAssertEqual(cmd("U NB 1"), "RPRT -11\n")
+        XCTAssertEqual(cmd("U TONE"), "RPRT -1\n")
+        XCTAssertEqual(cmd("u TUNER"), "RPRT -11\n")
+    }
+
+    func testMainSubReceiver() {
+        XCTAssertEqual(cmd("V Sub"), "RPRT 0\n")
+        XCTAssertEqual(radio.receiver, 0xD1)
+        XCTAssertEqual(cmd("V Main"), "RPRT 0\n")
+        XCTAssertEqual(radio.receiver, 0xD0)
+        let before = radio.writtenFrames.count
+        XCTAssertEqual(cmd("V VFOB"), "RPRT 0\n")
+        XCTAssertEqual(radio.writtenFrames.count, before, "V VFOA/VFOB nie przełączają radia")
+    }
+
+    func testSplitNotSupportedByDriver() {
+        let kw = FakeTextRadio(kind: .kenwood)
+        let rig2 = makeBackend("ts590", kw)
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "S 1 VFOB"), "RPRT -11\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "S 0 VFOA"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "C 885"), "RPRT -11\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "U TONE 1"), "RPRT -11\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "V Main"), "RPRT -11\n")
     }
 
     func testSessionCommands() {
@@ -115,6 +206,9 @@ final class RigctlProtocolTests: XCTestCase {
 
     func testUnknownCommandIsNotAvailable() {
         XCTAssertEqual(cmd("l AF"), "RPRT -11\n")
+        XCTAssertEqual(cmd("l RFPOWER"), "RPRT -11\n")            // WSJT-X / Hamlib 4.7 pyta co 4 s
+        XCTAssertEqual(cmd("u TUNER"), "RPRT -11\n")
+        XCTAssertEqual(cmd("\\get_func TUNER"), "RPRT -11\n")
         XCTAssertEqual(cmd("\\foo_bar 1 2 3"), "RPRT -11\n")
     }
 }

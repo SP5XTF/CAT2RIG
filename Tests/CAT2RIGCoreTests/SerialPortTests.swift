@@ -41,6 +41,16 @@ final class PortResolverTests: XCTestCase {
         XCTAssertNil(PortResolver.resolve(path: "/dev/cu.gone", identity: nil, available: [bt]))
     }
 
+    func testDualPortLabelsShowLetter() {
+        let a = SerialPortInfo(path: "/dev/cu.usbserial-9", product: "Dual RS232", vendorID: 0x0403,
+                               productID: 0x6010, interface: 0)
+        let b = SerialPortInfo(path: "/dev/cu.usbserial-10", product: "Dual RS232", vendorID: 0x0403,
+                               productID: 0x6010, interface: 1)
+        XCTAssertEqual(a.label(among: [a, b]), "/dev/cu.usbserial-9  –  Dual RS232 port A")
+        XCTAssertEqual(b.label(among: [a, b]), "/dev/cu.usbserial-10  –  Dual RS232 port B")
+        XCTAssertEqual(a.label(among: [a]), "/dev/cu.usbserial-9  –  Dual RS232", "jeden port – bez litery")
+    }
+
     func testLabel() {
         XCTAssertEqual(radio.label, "/dev/cu.usbserial-8  –  Dual RS232 (AB12)")
         XCTAssertEqual(SerialPortInfo(path: "/dev/cu.x").label, "/dev/cu.x")

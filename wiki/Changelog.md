@@ -2,6 +2,46 @@
 
 All CAT2RIG versions. Downloads: [Releases](https://github.com/SP5XTF/CAT2RIG/releases).
 
+## 1.9.0
+- **Split, CTCSS and satellite commands** (requested for QSO Studio): `S`/`s` split on/off,
+  `I`/`i` TX frequency, `X`/`x` TX mode, `C`/`c` CTCSS tone, `U`/`u TONE`, `TSQL`, `SATMODE`,
+  `V Main` / `V Sub`, with their long forms (`\set_split_vfo`, `\set_split_freq`, …)
+- Icom/Xiegu (CI-V): split `0F`, TX VFO via `07 B0` exchange in one transaction (receive frequency
+  and display are not disturbed), tone `1B 00`, TONE/TSQL/SATMODE `16 42/43/5A`, Main/Sub `07 D0/D1`
+- Hamlib driver: the same through `rig_set_split_vfo/freq/mode`, `rig_set_ctcss_tone`, `rig_set_func`,
+  `rig_set_vfo`
+- Other built-in drivers answer `RPRT -11` (split off still answers `RPRT 0`); `V VFOA`/`V VFOB`
+  stay no-ops so WSJT-X can't switch the radio's VFO
+- `\dump_state` advertises the TONE, TSQL and SATMODE functions
+- 8 new tests (115 total)
+
+## 1.8.3
+- `l STRENGTH` while transmitting returns S0 (-54) instead of “unsupported” – no misleading log entry during PTT
+
+## 1.8.2
+- Port list marks the ports of a multi-port USB interface as **port A / port B**
+  (e.g. “Dual RS232” – one port for CI-V, the other for PTT)
+- `l STRENGTH` / `l RFPOWER_METER` answer “radio not responding” (RPRT -5) instead of
+  “unsupported” when the radio is silent
+- 1 new test (107 total)
+
+## 1.8.1
+- **Log no longer flooded** by repeated unsupported queries from WSJT-X / Hamlib 4.7
+  (`u TUNER`, `l RFPOWER` every 4 s): each unsupported query is logged once per server run,
+  also across reconnects; set commands and errors are still logged every time
+- `\get_func` / `\set_func` recognised as `u` / `U`
+- 1 new test (106 total)
+
+## 1.8.0
+- **Power on the same meter in TX also for older Icoms** (IC-706MKIIG, IC-718, IC-746PRO,
+  IC-756PROIII, IC-7000, IC-7200, IC-7410, IC-7600, IC-9100, Xiegu): while transmitting the meter
+  reading (CI-V 15 02) is shown as **relative power** “≈ %” – these radios have no power-read command
+- **Peak hold** marker on the PO bar (held 2 s)
+- Power reading is reset at each PTT, so a stale value from the previous transmission is never shown
+- **Apple Silicon only** – the app and the bundled Hamlib are built for arm64 (smaller download, faster build); Intel Macs are no longer supported
+- **Larger, more legible app icon** – the transceiver and waves now fill the icon tile; bigger display digits
+- **macOS 26+ icon format** (Icon Composer `Resources/AppIcon.icon`, compiled to `Assets.car` by `build_app.sh`) – the icon fills the whole Dock tile instead of sitting small in a white frame; the classic `.icns` stays for macOS 13–15
+
 ## 1.7.1
 - **Fix: Stop froze the app** when the radio didn't answer. Serial writes could block forever
   when the device didn't take data; the port now works non-blocking with time limits, closing

@@ -97,3 +97,7 @@
 "Interfejs ma nową nazwę portu: %@ → %@" = "The interface has a new port name: %@ → %@";
 "Trwa zatrzymywanie – spróbuj za chwilę." = "Stopping in progress – try again in a moment.";
 "Zatrzymywanie…" = "Stopping…";
+"Moc względna: wskazanie miernika radia podczas nadawania (bez kalibracji)" = "Relative power: the radio's meter reading while transmitting (not calibrated)";
+"(nieobsługiwana komenda – kolejne takie zapytania nie będą logowane)" = "(unsupported command – further identical requests will not be logged)";
+"port %@" = "port %@";
+"Uwaga: nie udało się przywrócić VFO A po ustawieniu częstotliwości nadawania" = "Warning: could not restore VFO A after setting the TX frequency";

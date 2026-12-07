@@ -36,6 +36,9 @@ public enum Meters {
     /// Yaesu RM5: 0–255 -> % mocy (radia 100 W)
     public static let yaesuPower: Cal = [(0, 0), (27, 5), (94, 25), (147, 50), (176, 75), (205, 100)]
 
+    /// Pełna skala odczytu względnego (Icom 15 02 podczas nadawania): 0–241 jak skala S-metra.
+    public static let icomRelativeFullScale = 241
+
     /// FT-817/857/897: S-metr 0–15 (0–9 = S0–S9, 10–15 = S9+10…+60).
     public static func ft817SMeter(_ n: Int) -> Int {
         n <= 9 ? (n - 9) * 6 : (n - 9) * 10

@@ -35,7 +35,7 @@
 - **SCAN indicator**, **control test** (set frequency / key PTT without a client), **log** of client commands and raw CAT frames
 - **Hamlib included** – switch *Driver* to Hamlib for any of its 300+ radios, nothing to install (built-in drivers stay the default)
 - **Auto-start**, **launch at macOS login**, built-in **help**, **English and Polish** UI
-- Native SwiftUI app, no Python, Hamlib built in, 105 unit and integration tests
+- Native SwiftUI app, no Python, Hamlib built in, 115 unit and integration tests
 
 ## Supported radios
 
@@ -91,7 +91,7 @@ Set **Driver: Hamlib** and pick any model from the menu (grouped by manufacturer
 
 ## Requirements
 
-- macOS 13 Ventura or newer (Apple Silicon or Intel)
+- macOS 13 Ventura or newer on a Mac with **Apple Silicon** (M1 or newer) – Intel Macs are not supported
 - A supported radio with its CAT/USB cable or interface
 - To build from source: Xcode 15+ (or Command Line Tools for building only; tests need full Xcode)
 
@@ -160,7 +160,11 @@ Log codes: `RPRT 0` OK · `-1` bad argument · `-5` radio not responding · `-9`
 
 ## Supported rigctl commands
 
-`f` `F` `m` `M` `t` `T` `v` `V` `s` `S` `q`, their long forms (`\get_freq`, `\set_freq`, …), `\dump_state` (protocol 1), `\chk_vfo`, `\get_powerstat`, `\get_lock_mode`, `\set_lock_mode`, `l STRENGTH`, `l RFPOWER_METER`. VFO arguments (`F VFOA 14074000`) and extended-response prefixes are accepted. Tested with Hamlib 4.5 and WSJT-X-improved with Hamlib 4.7.1.
+`f` `F` `m` `M` `t` `T` `v` `V` `s` `S` `i` `I` `x` `X` `c` `C` `u` `U` `q`, their long forms (`\get_freq`, `\set_freq`, …), `\dump_state` (protocol 1), `\chk_vfo`, `\get_powerstat`, `\get_lock_mode`, `\set_lock_mode`, `l STRENGTH`, `l RFPOWER_METER`.
+
+**Split, CTCSS and satellite work** (e.g. QSO Studio): `S 1 VFOB` / `S 0 VFOA` split on/off, `I <Hz>` and `X <mode> <width>` set the TX VFO (B), `C <tenths of Hz>` sets the CTCSS tone (`C 670` = 67.0 Hz), `U TONE 1/0`, `U TSQL 1/0`, `U SATMODE 1/0`, `V Main` / `V Sub`. Supported by the Icom/Xiegu (CI-V) and Hamlib drivers; other built-in drivers answer `RPRT -11`, so clients fall back to their own method. The IC-706MKIIG has split, TONE and TSQL, but its tone frequency can only be set in the radio's menu.
+
+VFO arguments (`F VFOA 14074000`) and extended-response prefixes are accepted. Tested with Hamlib 4.5 and WSJT-X-improved with Hamlib 4.7.1.
 
 ## Project structure
 
@@ -172,7 +176,7 @@ Tests/                 XCTest – simulated Icom, Yaesu, Kenwood and FT-817 radi
 Resources/             app icon, translations (pl = base language, en)
 build_app.sh           builds and ad-hoc signs CAT2RIG.app
 build_dmg.sh           packs it into a DMG
-scripts/build_hamlib.sh  builds the bundled Hamlib library (universal)
+scripts/build_hamlib.sh  builds the bundled Hamlib library (arm64)
 ```
 
 Run the tests with `swift test` or ⌘U in Xcode.

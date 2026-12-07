@@ -32,6 +32,10 @@ public final class HamlibLibrary: @unchecked Sendable {
     static let debugNone: Int32 = 0, debugErr: Int32 = 2, debugTrace: Int32 = 5
     static let levelStrength: UInt64 = 1 << 30          // RIG_LEVEL_STRENGTH (int, dB wzgl. S9)
     static let levelPowerMeter: UInt64 = 1 << 32        // RIG_LEVEL_RFPOWER_METER (float 0…1)
+    static let vfoA: UInt32 = 1 << 0, vfoB: UInt32 = 1 << 1              // RIG_VFO_A / RIG_VFO_B
+    static let vfoSub: UInt32 = 1 << 25, vfoMain: UInt32 = 1 << 26       // RIG_VFO_SUB / RIG_VFO_MAIN
+    /// RIG_FUNC_TONE, RIG_FUNC_TSQL, RIG_FUNC_SATMODE
+    static let funcs: [String: UInt64] = ["TONE": 1 << 4, "TSQL": 1 << 5, "SATMODE": 1 << 26]
     /// Modele, których nie pokazujemy: NET rigctl (2) – połączenie samego ze sobą.
     static let hiddenModels: Set<Int> = [2]
 
@@ -61,6 +65,15 @@ public final class HamlibLibrary: @unchecked Sendable {
     /// value_t to unia 16-bajtowa – przekazujemy wskaźnik na bufor
     let rigGetLevel: @convention(c) (RigPtr?, UInt32, UInt64, UnsafeMutableRawPointer?) -> Int32
     let rigHasGetLevel: @convention(c) (RigPtr?, UInt64) -> UInt64
+    // split, CTCSS, funkcje, VFO (split_t i int status = Int32, tone_t = UInt32, setting_t = UInt64)
+    let rigSetSplitVFO: @convention(c) (RigPtr?, UInt32, Int32, UInt32) -> Int32
+    let rigSetSplitFreq: @convention(c) (RigPtr?, UInt32, Double) -> Int32
+    let rigSetSplitMode: @convention(c) (RigPtr?, UInt32, UInt64, Int) -> Int32
+    let rigSetCtcssTone: @convention(c) (RigPtr?, UInt32, UInt32) -> Int32
+    let rigSetFunc: @convention(c) (RigPtr?, UInt32, UInt64, Int32) -> Int32
+    /// rig_set_vfo ma w zależności od kompilacji 2 albo 3 argumenty (trzeci: nazwa wywołującego);
+    /// podajemy trzy – wariant dwuargumentowy zignoruje nadmiarowy.
+    let rigSetVFO: @convention(c) (RigPtr?, UInt32, UnsafePointer<CChar>?) -> Int32
 
     public let path: String
     /// np. "Hamlib 4.7.2"
@@ -136,7 +149,16 @@ public final class HamlibLibrary: @unchecked Sendable {
             let rigGetLevel = sym("rig_get_level",
                                   (@convention(c) (RigPtr?, UInt32, UInt64, UnsafeMutableRawPointer?)
                                    -> Int32).self),
-            let rigHasGetLevel = sym("rig_has_get_level", (@convention(c) (RigPtr?, UInt64) -> UInt64).self)
+            let rigHasGetLevel = sym("rig_has_get_level", (@convention(c) (RigPtr?, UInt64) -> UInt64).self),
+            let rigSetSplitVFO = sym("rig_set_split_vfo",
+                                     (@convention(c) (RigPtr?, UInt32, Int32, UInt32) -> Int32).self),
+            let rigSetSplitFreq = sym("rig_set_split_freq", (@convention(c) (RigPtr?, UInt32, Double) -> Int32).self),
+            let rigSetSplitMode = sym("rig_set_split_mode",
+                                      (@convention(c) (RigPtr?, UInt32, UInt64, Int) -> Int32).self),
+            let rigSetCtcssTone = sym("rig_set_ctcss_tone", (@convention(c) (RigPtr?, UInt32, UInt32) -> Int32).self),
+            let rigSetFunc = sym("rig_set_func", (@convention(c) (RigPtr?, UInt32, UInt64, Int32) -> Int32).self),
+            let rigSetVFO = sym("rig_set_vfo",
+                                (@convention(c) (RigPtr?, UInt32, UnsafePointer<CChar>?) -> Int32).self)
         else {
             dlclose(h)
             return nil
@@ -164,6 +186,12 @@ public final class HamlibLibrary: @unchecked Sendable {
         self.rigError = rigError
         self.rigGetLevel = rigGetLevel
         self.rigHasGetLevel = rigHasGetLevel
+        self.rigSetSplitVFO = rigSetSplitVFO
+        self.rigSetSplitFreq = rigSetSplitFreq
+        self.rigSetSplitMode = rigSetSplitMode
+        self.rigSetCtcssTone = rigSetCtcssTone
+        self.rigSetFunc = rigSetFunc
+        self.rigSetVFO = rigSetVFO
 
         // `const char hamlib_version[]` – adres symbolu to sam tekst
         if let v = dlsym(h, "hamlib_version") {

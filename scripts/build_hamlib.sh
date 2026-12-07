@@ -1,5 +1,5 @@
 #!/bin/bash
-# Buduje bibliotekę Hamlib (universal: Apple Silicon + Intel) z oficjalnego wydania
+# Buduje bibliotekę Hamlib dla Apple Silicon (arm64) z oficjalnego wydania
 # i umieszcza ją w vendor/hamlib/. Wywoływane automatycznie przez build_app.sh.
 #
 #   bash scripts/build_hamlib.sh            – zbuduj, jeśli jeszcze nie ma
@@ -21,8 +21,11 @@ OUT="vendor/hamlib"
 LIB="${OUT}/lib/libhamlib.4.dylib"
 WORK="build/hamlib"
 MIN_MACOS="13.0"
+ARCH="arm64"                      # CAT2RIG budujemy tylko dla Apple Silicon
 
-if [ "${FORCE:-0}" != "1" ] && [ -f "${LIB}" ] && [ "$(cat "${OUT}/VERSION" 2>/dev/null)" = "${HAMLIB_VERSION}" ]; then
+if [ "${FORCE:-0}" != "1" ] && [ -f "${LIB}" ] \
+   && [ "$(cat "${OUT}/VERSION" 2>/dev/null)" = "${HAMLIB_VERSION}" ] \
+   && [ "$(cat "${OUT}/ARCH" 2>/dev/null)" = "${ARCH}" ]; then
     echo "Hamlib ${HAMLIB_VERSION} już zbudowany: ${LIB}"
     exit 0
 fi
@@ -57,10 +60,9 @@ build_arch() {
     cp "${src}/src/.libs/libhamlib.4.dylib" "${WORK}/libhamlib-${arch}.dylib"
 }
 
-build_arch arm64 aarch64-apple-darwin
-build_arch x86_64 x86_64-apple-darwin
+build_arch "${ARCH}" aarch64-apple-darwin
 
-lipo -create "${WORK}/libhamlib-arm64.dylib" "${WORK}/libhamlib-x86_64.dylib" -output "${LIB}"
+cp "${WORK}/libhamlib-${ARCH}.dylib" "${LIB}"
 install_name_tool -id "@rpath/libhamlib.4.dylib" "${LIB}"
 strip -x "${LIB}"
 # Apple Silicon wymaga ważnego podpisu – strip/install_name_tool go unieważniają
@@ -68,6 +70,7 @@ codesign --force --sign - "${LIB}"
 
 cp "${WORK}/src-arm64/COPYING.LIB" "${OUT}/COPYING.LIB"
 echo "${HAMLIB_VERSION}" > "${OUT}/VERSION"
+echo "${ARCH}" > "${OUT}/ARCH"
 cat > "${OUT}/SOURCE.txt" <<EOF
 CAT2RIG includes the Hamlib library ${HAMLIB_VERSION} (libhamlib.4.dylib),
 licensed under the GNU Lesser General Public License 2.1 (see COPYING.LIB).
@@ -77,7 +80,7 @@ Unmodified source code of this exact version:
   SHA-256: ${HAMLIB_SHA256}
 Project: https://github.com/Hamlib/Hamlib
 
-Built with: --without-libusb --without-readline --without-xml-support (universal arm64 + x86_64).
+Built with: --without-libusb --without-readline --without-xml-support (Apple Silicon, arm64).
 You may replace Contents/Frameworks/libhamlib.4.dylib with your own build of Hamlib 4.x.
 EOF
 
