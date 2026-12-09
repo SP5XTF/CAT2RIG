@@ -156,6 +156,46 @@ final class RigctlProtocolTests: XCTestCase {
         XCTAssertEqual(cmd("\\get_ctcss_tone"), "1000\n")
     }
 
+    func testRepeaterShiftAndOffset() {
+        XCTAssertEqual(cmd("r"), "RPRT -11\n", "nieznane, dopóki nikt nie ustawi")
+        XCTAssertEqual(cmd("R -"), "RPRT 0\n")
+        XCTAssertEqual(radio.duplex, 0x11)
+        XCTAssertEqual(cmd("r"), "-\n")
+        XCTAssertEqual(cmd("R +"), "RPRT 0\n")
+        XCTAssertEqual(radio.duplex, 0x12)
+        XCTAssertEqual(cmd("R None"), "RPRT 0\n")
+        XCTAssertEqual(radio.duplex, 0x10)
+        XCTAssertEqual(cmd("\\set_rptr_shift -"), "RPRT 0\n")
+        XCTAssertEqual(cmd("\\get_rptr_shift"), "-\n")
+
+        XCTAssertEqual(cmd("O 600000"), "RPRT 0\n")                   // 600 kHz
+        XCTAssertEqual(radio.offsetBytes, [0x00, 0x60, 0x00], "0D 00 60 00 – setki Hz, od najmłodszych cyfr")
+        XCTAssertEqual(cmd("o"), "600000\n")
+        XCTAssertEqual(cmd("O 7600000"), "RPRT 0\n")                  // 7,6 MHz (70 cm)
+        XCTAssertEqual(radio.offsetBytes, [0x00, 0x60, 0x07])
+        XCTAssertEqual(cmd("O abc"), "RPRT -1\n")
+        XCTAssertEqual(cmd("R"), "RPRT -1\n")
+    }
+
+    func testCTCSSSquelch() {
+        XCTAssertEqual(cmd("\\set_ctcss_sql 1273"), "RPRT 0\n")     // 127,3 Hz
+        XCTAssertEqual(radio.toneSqlBytes, [0x00, 0x12, 0x73])
+        XCTAssertTrue(radio.writtenFrames.contains([0xFE, 0xFE, 0x58, 0xE0, 0x1B, 0x01, 0x00, 0x12, 0x73, 0xFD]))
+        XCTAssertEqual(cmd("\\get_ctcss_sql"), "1273\n")
+        XCTAssertEqual(cmd("\\set_ctcss_sql 999"), "RPRT -1\n")
+    }
+
+    /// Format subtonu jest zgodny z Hamlib i dokumentacją Icom: 127,3 Hz = 1B 00 00 12 73.
+    /// RPRT -9 oznacza odmowę radia (np. IC-706MKIIG nie ustawia subtonu przez CAT).
+    func testToneFrameFormatAndRadioRejection() {
+        XCTAssertEqual(cmd("C 1273"), "RPRT 0\n")
+        XCTAssertTrue(radio.writtenFrames.contains([0xFE, 0xFE, 0x58, 0xE0, 0x1B, 0x00, 0x00, 0x12, 0x73, 0xFD]))
+        radio.rejectsTone = true
+        XCTAssertEqual(cmd("C 1273"), "RPRT -9\n", "radio odrzuciło (NAK)")
+        XCTAssertEqual(cmd("\\set_ctcss_sql 1273"), "RPRT -9\n")
+        XCTAssertEqual(cmd("U TSQL 1"), "RPRT 0\n", "włączenie TSQL działa niezależnie od tonu")
+    }
+
     func testToneTsqlSatmode() {
         XCTAssertEqual(cmd("U TONE 1"), "RPRT 0\n")
         XCTAssertTrue(radio.function(0x42))
@@ -192,6 +232,8 @@ final class RigctlProtocolTests: XCTestCase {
         XCTAssertEqual(RigctlProtocol.dispatch(rig2, "C 885"), "RPRT -11\n")
         XCTAssertEqual(RigctlProtocol.dispatch(rig2, "U TONE 1"), "RPRT -11\n")
         XCTAssertEqual(RigctlProtocol.dispatch(rig2, "V Main"), "RPRT -11\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "R -"), "RPRT -11\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig2, "O 600000"), "RPRT -11\n")
     }
 
     func testSessionCommands() {

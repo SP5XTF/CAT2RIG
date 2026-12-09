@@ -35,7 +35,7 @@
 - **SCAN indicator**, **control test** (set frequency / key PTT without a client), **log** of client commands and raw CAT frames
 - **Hamlib included** – switch *Driver* to Hamlib for any of its 300+ radios, nothing to install (built-in drivers stay the default)
 - **Auto-start**, **launch at macOS login**, built-in **help**, **English and Polish** UI
-- Native SwiftUI app, no Python, Hamlib built in, 115 unit and integration tests
+- Native SwiftUI app, no Python, Hamlib built in, 118 unit and integration tests
 
 ## Supported radios
 
@@ -160,9 +160,9 @@ Log codes: `RPRT 0` OK · `-1` bad argument · `-5` radio not responding · `-9`
 
 ## Supported rigctl commands
 
-`f` `F` `m` `M` `t` `T` `v` `V` `s` `S` `i` `I` `x` `X` `c` `C` `u` `U` `q`, their long forms (`\get_freq`, `\set_freq`, …), `\dump_state` (protocol 1), `\chk_vfo`, `\get_powerstat`, `\get_lock_mode`, `\set_lock_mode`, `l STRENGTH`, `l RFPOWER_METER`.
+`f` `F` `m` `M` `t` `T` `v` `V` `s` `S` `i` `I` `x` `X` `c` `C` `r` `R` `o` `O` `u` `U` `q`, their long forms (`\get_freq`, `\set_freq`, …), `\dump_state` (protocol 1), `\chk_vfo`, `\get_powerstat`, `\get_lock_mode`, `\set_lock_mode`, `l STRENGTH`, `l RFPOWER_METER`.
 
-**Split, CTCSS and satellite work** (e.g. QSO Studio): `S 1 VFOB` / `S 0 VFOA` split on/off, `I <Hz>` and `X <mode> <width>` set the TX VFO (B), `C <tenths of Hz>` sets the CTCSS tone (`C 670` = 67.0 Hz), `U TONE 1/0`, `U TSQL 1/0`, `U SATMODE 1/0`, `V Main` / `V Sub`. Supported by the Icom/Xiegu (CI-V) and Hamlib drivers; other built-in drivers answer `RPRT -11`, so clients fall back to their own method. The IC-706MKIIG has split, TONE and TSQL, but its tone frequency can only be set in the radio's menu.
+**Split, CTCSS and satellite work** (e.g. QSO Studio): `S 1 VFOB` / `S 0 VFOA` split on/off, `I <Hz>` and `X <mode> <width>` set the TX VFO (B), `C <tenths of Hz>` sets the CTCSS tone (`C 670` = 67.0 Hz), `\set_ctcss_sql <tenths>` the tone-squelch tone, `R +` / `R -` / `R None` the repeater shift and `O <Hz>` its size (`O 600000`), `U TONE 1/0`, `U TSQL 1/0`, `U SATMODE 1/0`, `V Main` / `V Sub`. Supported by the Icom/Xiegu (CI-V) and Hamlib drivers; other built-in drivers answer `RPRT -11`, so clients fall back to their own method. The IC-706MKIIG has split, TONE and TSQL, but its tone frequency can only be set in the radio's menu.
 
 VFO arguments (`F VFOA 14074000`) and extended-response prefixes are accepted. Tested with Hamlib 4.5 and WSJT-X-improved with Hamlib 4.7.1.
 

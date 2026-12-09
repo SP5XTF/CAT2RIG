@@ -52,6 +52,12 @@ public protocol RigBackend: AnyObject, Sendable {
     func setFunc(_ name: String, _ on: Bool) -> HamlibErr
     /// Wybór odbiornika Main / Sub (IC-9700, IC-7610). Inne nazwy VFO są ignorowane (RPRT 0).
     func selectReceiver(_ main: Bool) -> HamlibErr
+    /// Przesunięcie przemiennikowe: "+", "-" albo "None" (simplex).
+    func setRepeaterShift(_ shift: String) -> HamlibErr
+    /// Wielkość przesunięcia w Hz (np. 600000).
+    func setRepeaterOffset(_ hz: Int) -> HamlibErr
+    /// Subton blokady szumów (TSQL) w dziesiątych Hz.
+    func setCTCSSSquelch(_ tenths: Int) -> HamlibErr
 }
 
 /// Stan split i CTCSS. nil = nieznany (np. radio nie pozwala go odczytać, a nikt go nie ustawił).
@@ -63,6 +69,9 @@ public struct RigExtras: Equatable {
     public var tone: Bool? = nil
     public var tsql: Bool? = nil
     public var satmode: Bool? = nil
+    public var repeaterShift: String? = nil      // "+", "-", "None"
+    public var repeaterOffset: Int? = nil
+    public var ctcssSqlTenths: Int? = nil
     public init() {}
 }
 

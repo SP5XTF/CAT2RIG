@@ -35,7 +35,7 @@
 - **Wskaźnik SCAN**, **test sterowania** (częstotliwość i PTT bez programu klienckiego), **log** komend klientów i surowych ramek CAT
 - **Hamlib w zestawie** – przełącz *Sterownik* na Hamlib, żeby użyć dowolnego z ponad 300 radiów, bez instalowania czegokolwiek (domyślne zostają sterowniki wbudowane)
 - **Autostart**, **uruchamianie przy logowaniu do macOS**, wbudowana **pomoc**, interfejs **po polsku i po angielsku**
-- Natywna aplikacja SwiftUI – bez Pythona i Hamlib w zestawie; 115 testów jednostkowych i integracyjnych
+- Natywna aplikacja SwiftUI – bez Pythona i Hamlib w zestawie; 118 testów jednostkowych i integracyjnych
 
 ## Obsługiwane radia
 
@@ -160,9 +160,9 @@ Kody w logu: `RPRT 0` OK · `-1` zły argument · `-5` radio nie odpowiada · `-
 
 ## Obsługiwane komendy rigctl
 
-`f` `F` `m` `M` `t` `T` `v` `V` `s` `S` `i` `I` `x` `X` `c` `C` `u` `U` `q`, ich długie formy (`\get_freq`, `\set_freq`, …), `\dump_state` (protokół 1), `\chk_vfo`, `\get_powerstat`, `\get_lock_mode`, `\set_lock_mode`, `l STRENGTH`, `l RFPOWER_METER`.
+`f` `F` `m` `M` `t` `T` `v` `V` `s` `S` `i` `I` `x` `X` `c` `C` `r` `R` `o` `O` `u` `U` `q`, ich długie formy (`\get_freq`, `\set_freq`, …), `\dump_state` (protokół 1), `\chk_vfo`, `\get_powerstat`, `\get_lock_mode`, `\set_lock_mode`, `l STRENGTH`, `l RFPOWER_METER`.
 
-**Split, CTCSS i praca przez satelity** (np. QSO Studio): `S 1 VFOB` / `S 0 VFOA` włącza i wyłącza split, `I <Hz>` i `X <emisja> <szer.>` ustawiają VFO nadawcze (B), `C <dziesiąte Hz>` ustawia subton CTCSS (`C 670` = 67,0 Hz), `U TONE 1/0`, `U TSQL 1/0`, `U SATMODE 1/0`, `V Main` / `V Sub`. Obsługują to sterowniki Icom/Xiegu (CI-V) i Hamlib; pozostałe wbudowane odpowiadają `RPRT -11`, więc programy przechodzą na własny sposób. IC-706MKIIG ma split, TONE i TSQL, ale częstotliwość subtonu ustawia się tylko w menu radia.
+**Split, CTCSS i praca przez satelity** (np. QSO Studio): `S 1 VFOB` / `S 0 VFOA` włącza i wyłącza split, `I <Hz>` i `X <emisja> <szer.>` ustawiają VFO nadawcze (B), `C <dziesiąte Hz>` ustawia subton CTCSS (`C 670` = 67,0 Hz), `\set_ctcss_sql <dziesiąte Hz>` subton blokady szumów, `R +` / `R -` / `R None` kierunek przesunięcia przemiennikowego, a `O <Hz>` jego wielkość (`O 600000`), `U TONE 1/0`, `U TSQL 1/0`, `U SATMODE 1/0`, `V Main` / `V Sub`. Obsługują to sterowniki Icom/Xiegu (CI-V) i Hamlib; pozostałe wbudowane odpowiadają `RPRT -11`, więc programy przechodzą na własny sposób. IC-706MKIIG ma split, TONE i TSQL, ale częstotliwość subtonu ustawia się tylko w menu radia.
 
 Akceptowane są argumenty VFO (`F VFOA 14074000`) i prefiksy trybu rozszerzonego. Sprawdzone z Hamlib 4.5 oraz WSJT-X-improved z Hamlib 4.7.1.
 

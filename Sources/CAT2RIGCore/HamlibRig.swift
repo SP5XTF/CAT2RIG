@@ -203,6 +203,24 @@ final class HamlibRig: PolledSerialRig, @unchecked Sendable {
         }
     }
 
+    override func setRepeaterShift(_ shift: String) -> HamlibErr {
+        let value: Int32 = shift == "+" ? 2 : shift == "-" ? 1 : 0
+        let rc = withIO(client: true) { lib.rigSetRptrShift(rig, HamlibLibrary.vfoCurrent, value) }
+        return remember(rc) { $0.repeaterShift = value == 2 ? "+" : value == 1 ? "-" : "None" }
+    }
+
+    override func setRepeaterOffset(_ hz: Int) -> HamlibErr {
+        guard hz >= 0 else { return .einval }
+        let rc = withIO(client: true) { lib.rigSetRptrOffs(rig, HamlibLibrary.vfoCurrent, hz) }
+        return remember(rc) { $0.repeaterOffset = hz }
+    }
+
+    override func setCTCSSSquelch(_ tenths: Int) -> HamlibErr {
+        guard CTCSS.isValid(tenths) else { return .einval }
+        let rc = withIO(client: true) { lib.rigSetCtcssSql(rig, HamlibLibrary.vfoCurrent, UInt32(tenths)) }
+        return remember(rc) { $0.ctcssSqlTenths = tenths }
+    }
+
     override func selectReceiver(_ main: Bool) -> HamlibErr {
         let rc = withIO(client: true) {
             "CAT2RIG".withCString { lib.rigSetVFO(rig, main ? HamlibLibrary.vfoMain : HamlibLibrary.vfoSub, $0) }

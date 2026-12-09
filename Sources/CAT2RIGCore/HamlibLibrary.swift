@@ -71,6 +71,10 @@ public final class HamlibLibrary: @unchecked Sendable {
     let rigSetSplitMode: @convention(c) (RigPtr?, UInt32, UInt64, Int) -> Int32
     let rigSetCtcssTone: @convention(c) (RigPtr?, UInt32, UInt32) -> Int32
     let rigSetFunc: @convention(c) (RigPtr?, UInt32, UInt64, Int32) -> Int32
+    // rptr_shift_t: 0 None, 1 „−”, 2 „+”; shortfreq_t = long; tone_t = UInt32
+    let rigSetRptrShift: @convention(c) (RigPtr?, UInt32, Int32) -> Int32
+    let rigSetRptrOffs: @convention(c) (RigPtr?, UInt32, Int) -> Int32
+    let rigSetCtcssSql: @convention(c) (RigPtr?, UInt32, UInt32) -> Int32
     /// rig_set_vfo ma w zależności od kompilacji 2 albo 3 argumenty (trzeci: nazwa wywołującego);
     /// podajemy trzy – wariant dwuargumentowy zignoruje nadmiarowy.
     let rigSetVFO: @convention(c) (RigPtr?, UInt32, UnsafePointer<CChar>?) -> Int32
@@ -157,6 +161,9 @@ public final class HamlibLibrary: @unchecked Sendable {
                                       (@convention(c) (RigPtr?, UInt32, UInt64, Int) -> Int32).self),
             let rigSetCtcssTone = sym("rig_set_ctcss_tone", (@convention(c) (RigPtr?, UInt32, UInt32) -> Int32).self),
             let rigSetFunc = sym("rig_set_func", (@convention(c) (RigPtr?, UInt32, UInt64, Int32) -> Int32).self),
+            let rigSetRptrShift = sym("rig_set_rptr_shift", (@convention(c) (RigPtr?, UInt32, Int32) -> Int32).self),
+            let rigSetRptrOffs = sym("rig_set_rptr_offs", (@convention(c) (RigPtr?, UInt32, Int) -> Int32).self),
+            let rigSetCtcssSql = sym("rig_set_ctcss_sql", (@convention(c) (RigPtr?, UInt32, UInt32) -> Int32).self),
             let rigSetVFO = sym("rig_set_vfo",
                                 (@convention(c) (RigPtr?, UInt32, UnsafePointer<CChar>?) -> Int32).self)
         else {
@@ -191,6 +198,9 @@ public final class HamlibLibrary: @unchecked Sendable {
         self.rigSetSplitMode = rigSetSplitMode
         self.rigSetCtcssTone = rigSetCtcssTone
         self.rigSetFunc = rigSetFunc
+        self.rigSetRptrShift = rigSetRptrShift
+        self.rigSetRptrOffs = rigSetRptrOffs
+        self.rigSetCtcssSql = rigSetCtcssSql
         self.rigSetVFO = rigSetVFO
 
         // `const char hamlib_version[]` – adres symbolu to sam tekst

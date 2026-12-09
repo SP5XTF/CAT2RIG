@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.1
+- **Repeater shift and offset** (requested for QSO Studio): `R +` / `R -` / `R None`, `r`
+  (Icom `0F 12` / `0F 11` / `0F 10`), `O <Hz>`, `o` (Icom `0D`, 3 bytes BCD in 100 Hz units)
+- **Tone-squelch tone**: `\set_ctcss_sql`, `\get_ctcss_sql` (Icom `1B 01`)
+- The same through the Hamlib driver (`rig_set_rptr_shift`, `rig_set_rptr_offs`, `rig_set_ctcss_sql`)
+- Test confirming the CTCSS frame format (127.3 Hz = `1B 00 00 12 73`); `RPRT -9` means the radio
+  rejected the command – the IC-706MKIIG doesn't set tone frequencies over CAT
+- 3 new tests (118 total)
+
 ## 1.9.0
 - **Split, CTCSS and satellite commands** (requested for QSO Studio): `S`/`s` split on/off,
   `I`/`i` TX frequency, `X`/`x` TX mode, `C`/`c` CTCSS tone, `U`/`u TONE`, `TSQL`, `SATMODE`,

@@ -28,6 +28,10 @@ final class FakeRadio: SerialTransport {
     private var _funcs: [UInt8: Bool] = [:]
     private var _receiver: UInt8 = 0xD0
     private var _exchanges = 0
+    private var _duplex: UInt8 = 0x10            // 0F 10 simplex / 11 „−” / 12 „+”
+    private var _offset: [UInt8] = [0, 0, 0]
+    private var _toneSql: [UInt8] = [0, 0x08, 0x85]
+    private var _rejectsTone = false
 
     // scenariusz
     private var _silent = false
@@ -62,6 +66,14 @@ final class FakeRadio: SerialTransport {
     var receiver: UInt8 { locked { _receiver } }
     /// Liczba zamian VFO A↔B – po każdej sekwencji split powinna być parzysta.
     var exchanges: Int { locked { _exchanges } }
+    var duplex: UInt8 { locked { _duplex } }
+    var offsetBytes: [UInt8] { locked { _offset } }
+    var toneSqlBytes: [UInt8] { locked { _toneSql } }
+    /// Jak IC-706MKIIG: odrzuca ustawianie częstotliwości subtonu (1B) – NAK.
+    var rejectsTone: Bool {
+        get { locked { _rejectsTone } }
+        set { locked { _rejectsTone = newValue } }
+    }
     var dataMode: UInt8 { locked { _dataMode } }
     var sRaw: Int {
         get { locked { _sRaw } }
@@ -190,10 +202,19 @@ final class FakeRadio: SerialTransport {
             if data == [0xD0] || data == [0xD1] { _receiver = data[0] }
             reply([0xFB])
         case 0x0F where data.count == 1:
-            _split = data[0] == 0x01
+            if [0x10, 0x11, 0x12].contains(data[0]) {
+                _duplex = data[0]
+                _split = false
+            } else {
+                _split = data[0] == 0x01
+            }
             reply([0xFB])
-        case 0x1B where data.count == 4 && data[0] == 0x00:
-            _tone = Array(data[1...])
+        case 0x0D where data.count == 3:
+            _offset = data
+            reply([0xFB])
+        case 0x1B where data.count == 4 && (data[0] == 0x00 || data[0] == 0x01):
+            if _rejectsTone { reply([0xFA]); break }
+            if data[0] == 0x00 { _tone = Array(data[1...]) } else { _toneSql = Array(data[1...]) }
             reply([0xFB])
         case 0x16 where data.count == 2 && [0x42, 0x43, 0x5A].contains(data[0]):
             _funcs[data[0]] = data[1] != 0

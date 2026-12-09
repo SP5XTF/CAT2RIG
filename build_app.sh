@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-1.9.0}"   # w CI nadpisywane numerem z tagu (v1.2 -> 1.2)
+VERSION="${VERSION:-1.9.1}"   # w CI nadpisywane numerem z tagu (v1.2 -> 1.2)
 
 # Hamlib (LGPL) – biblioteka dołączana do aplikacji. SKIP_HAMLIB=1 buduje bez niej.
 if [ "${SKIP_HAMLIB:-0}" != "1" ]; then

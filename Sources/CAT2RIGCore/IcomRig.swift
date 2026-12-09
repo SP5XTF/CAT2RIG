@@ -17,6 +17,21 @@ public enum CIV {
     static let tone: UInt8 = 0x1B           // 1B 00 = częstotliwość subtonu (BCD, 0,1 Hz)
     static let function: UInt8 = 0x16       // 16 42 = TONE, 16 43 = TSQL
 
+    static let offset: UInt8 = 0x0D         // 0D = wielkość przesunięcia przemiennikowego
+
+    /// Przesunięcie 600 kHz -> [00 60 00]: 3 bajty BCD w jednostkach 100 Hz,
+    /// najmłodsze cyfry pierwsze (jak w Hamlib: to_bcd(offs / 100, 6)).
+    static func offsetBCD(_ hz: Int) -> [UInt8] {
+        var v = hz / 100
+        var out: [UInt8] = []
+        for _ in 0..<3 {
+            let lo = v % 10; v /= 10
+            let hi = v % 10; v /= 10
+            out.append(UInt8(hi << 4 | lo))
+        }
+        return out
+    }
+
     /// Subton 88,5 Hz (885) -> [00 08 85]: 3 bajty BCD, najstarsze cyfry pierwsze.
     static func toneBCD(_ tenths: Int) -> [UInt8] {
         let d = String(format: "%06d", tenths).compactMap { $0.wholeNumberValue }
@@ -517,6 +532,39 @@ public final class IcomRig: RigBackend, @unchecked Sendable {
                 }
             }
         }
+        return rc
+    }
+
+    /// 0F 10 = simplex, 0F 11 = przesunięcie „−”, 0F 12 = „+”.
+    public func setRepeaterShift(_ shift: String) -> HamlibErr {
+        let sub: UInt8
+        switch shift {
+        case "+": sub = 0x12
+        case "-": sub = 0x11
+        default: sub = 0x10
+        }
+        let (rc, _) = clientXfer(CIV.split, [sub])
+        if rc == .ok {
+            updateExtras {
+                $0.repeaterShift = sub == 0x12 ? "+" : sub == 0x11 ? "-" : "None"
+                $0.split = false                      // duplex i split wykluczają się w radiu
+            }
+        }
+        return rc
+    }
+
+    public func setRepeaterOffset(_ hz: Int) -> HamlibErr {
+        guard hz >= 0, hz < 100_000_000 else { return .einval }
+        let (rc, _) = clientXfer(CIV.offset, CIV.offsetBCD(hz))
+        if rc == .ok { updateExtras { $0.repeaterOffset = hz } }
+        return rc
+    }
+
+    /// 1B 01 = subton blokady szumów (TSQL).
+    public func setCTCSSSquelch(_ tenths: Int) -> HamlibErr {
+        guard CTCSS.isValid(tenths) else { return .einval }
+        let (rc, _) = clientXfer(CIV.tone, [0x01] + CIV.toneBCD(tenths))
+        if rc == .ok { updateExtras { $0.ctcssSqlTenths = tenths } }
         return rc
     }
 

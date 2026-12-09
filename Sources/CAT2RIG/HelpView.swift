@@ -130,7 +130,8 @@ enum HelpContent {
         """),
         HelpSection(title: "Split, subton CTCSS, satelity", body: """
         Programy takie jak **QSO Studio** albo WSJT-X ze *Split Operation: Rig* mogą przez CAT2RIG \
-        włączać split, ustawiać częstotliwość i emisję nadawania (VFO B), subton CTCSS, funkcje \
+        włączać split, ustawiać częstotliwość i emisję nadawania (VFO B), przesunięcie \
+        przemiennikowe (kierunek i wielkość), subton CTCSS nadawania i blokady szumów, funkcje \
         TONE / TSQL, tryb satelitarny (IC-9700) i wybierać odbiornik Main / Sub. Działa to ze \
         sterownikami **Icom/Xiegu** i **Hamlib**. Pozostałe sterowniki wbudowane odpowiadają \
         „nieobsługiwane” – program wtedy sam przełącza VFO albo używa „Fake It”.
@@ -277,7 +278,8 @@ enum HelpContent {
         """),
         HelpSection(title: "Split, CTCSS tone, satellites", body: """
         Programs such as **QSO Studio**, or WSJT-X with *Split Operation: Rig*, can use CAT2RIG to \
-        turn split on and off, set the TX frequency and mode (VFO B), the CTCSS tone, the TONE / TSQL \
+        turn split on and off, set the TX frequency and mode (VFO B), the repeater shift (direction \
+        and size), the CTCSS encode and squelch tones, the TONE / TSQL \
         functions and satellite mode (IC-9700), and pick the Main / Sub receiver. This works with \
         the **Icom/Xiegu** and **Hamlib** drivers. Other built-in drivers answer “unsupported” – the \
         program then switches VFOs itself or uses “Fake It”.

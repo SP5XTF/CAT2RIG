@@ -258,6 +258,9 @@ class PolledSerialRig: RigBackend, @unchecked Sendable {
     func setCTCSSTone(_ tenths: Int) -> HamlibErr { .enavail }
     func setFunc(_ name: String, _ on: Bool) -> HamlibErr { .enavail }
     func selectReceiver(_ main: Bool) -> HamlibErr { .enavail }
+    func setRepeaterShift(_ shift: String) -> HamlibErr { .enavail }
+    func setRepeaterOffset(_ hz: Int) -> HamlibErr { .enavail }
+    func setCTCSSSquelch(_ tenths: Int) -> HamlibErr { .enavail }
 
     func close() {
         if state.ptt { _ = setPTT(false) }

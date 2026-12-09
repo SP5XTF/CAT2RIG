@@ -105,6 +105,10 @@ final class HamlibTests: XCTestCase {
         XCTAssertEqual(RigctlProtocol.dispatch(rig, "U SATMODE 1"), "RPRT 0\n")
         XCTAssertEqual(RigctlProtocol.dispatch(rig, "V Main"), "RPRT 0\n")
         XCTAssertEqual(RigctlProtocol.dispatch(rig, "S 0 VFOA"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "R -"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "r"), "-\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "O 600000"), "RPRT 0\n")
+        XCTAssertEqual(RigctlProtocol.dispatch(rig, "\\set_ctcss_sql 1273"), "RPRT 0\n")
     }
 
     func testMissingPortReportsError() throws {

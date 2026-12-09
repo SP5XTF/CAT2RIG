@@ -64,6 +64,8 @@ public enum RigctlProtocol {
         "\\get_split_freq": "i", "\\set_split_freq": "I",
         "\\get_split_mode": "x", "\\set_split_mode": "X",
         "\\get_ctcss_tone": "c", "\\set_ctcss_tone": "C",
+        "\\get_rptr_shift": "r", "\\set_rptr_shift": "R",
+        "\\get_rptr_offs": "o", "\\set_rptr_offs": "O",
     ]
 
     static func rprt(_ e: HamlibErr) -> String { "RPRT \(e.rawValue)\n" }
@@ -155,6 +157,26 @@ public enum RigctlProtocol {
             // rigctl podaje subton w dziesiątych Hz (885); akceptujemy też 88.5
             let tenths = v < 300 && a.contains(".") ? Int((v * 10).rounded()) : Int(v.rounded())
             return rprt(rig.setCTCSSTone(tenths))
+
+        case "r":
+            guard let sh = rig.extras.repeaterShift else { return rprt(.enavail) }
+            return "\(sh)\n"
+        case "R":
+            guard let a = args.first else { return rprt(.einval) }
+            return rprt(rig.setRepeaterShift(a == "+" || a == "-" ? a : "None"))
+        case "o":
+            guard let off = rig.extras.repeaterOffset else { return rprt(.enavail) }
+            return "\(off)\n"
+        case "O":
+            guard let a = args.first, let v = Double(a) else { return rprt(.einval) }
+            return rprt(rig.setRepeaterOffset(Int(v.rounded())))
+        case "\\get_ctcss_sql":
+            guard let t = rig.extras.ctcssSqlTenths else { return rprt(.enavail) }
+            return "\(t)\n"
+        case "\\set_ctcss_sql":
+            guard let a = args.first, let v = Double(a) else { return rprt(.einval) }
+            let tenths = v < 300 && a.contains(".") ? Int((v * 10).rounded()) : Int(v.rounded())
+            return rprt(rig.setCTCSSSquelch(tenths))
 
         case "u":
             switch args.first?.uppercased() {
