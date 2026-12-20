@@ -22,7 +22,8 @@
 
 ---
 
-![CAT2RIG main window](docs/screenshot.png)
+<img width="692" height="829" alt="Zrzut ekranu 2026-12-20 o 23 01 12" src="https://github.com/user-attachments/assets/770c3449-5621-4c89-a327-7ffd496c0fbe" />
+
 
 ## Features
 
