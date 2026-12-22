@@ -2,7 +2,7 @@
 
 All CAT2RIG versions. Downloads: [Releases](https://github.com/SP5XTF/CAT2RIG/releases).
 
-## 1.9.1
+## 1.10.1
 - **Repeater shift and offset** (requested for QSO Studio): `R +` / `R -` / `R None`, `r`
   (Icom `0F 12` / `0F 11` / `0F 10`), `O <Hz>`, `o` (Icom `0D`, 3 bytes BCD in 100 Hz units)
 - **Tone-squelch tone**: `\set_ctcss_sql`, `\get_ctcss_sql` (Icom `1B 01`)
