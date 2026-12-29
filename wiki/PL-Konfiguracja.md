@@ -13,7 +13,7 @@
 | **Port PTT** | dla RTS/DTR: port, którego linia kluczuje nadajnik (domyślnie *ten sam co radio*) |
 
 ## PTT
-- **CAT** – nadawanie komendą CAT; dostępne we wszystkich radiach poza IC-706MKIIG i IC-718.
+- **CAT** – nadawanie komendą CAT; dostępne we wszystkich radiach poza IC-706MKIIG, IC-718, IC-746PRO, IC-756PROIII i Xiegu X108G.
 - **RTS / DTR** – linią interfejsu; port PTT jest otwierany bez wyłączności.
 - **brak / VOX** – CAT2RIG nie dotyka PTT.
 
@@ -27,7 +27,7 @@ RTS/CTS i PTT linią RTS na tym samym porcie się wykluczają – CAT2RIG wtedy 
 - **Wyświetlacz** z częstotliwością i emisją, lampka **TX**, wskaźnik **SCAN** (szybkie zmiany częstotliwości).
 - **Wskaźnik S / PO** – S-metr podczas odbioru, moc (%) podczas nadawania, gdy radio je podaje (Icom/Xiegu, nowsze Yaesu, FT-817/857/897, Hamlib). „—” = brak odczytu. Wartości przybliżone.
 - **Test sterowania** – częstotliwość i PTT bez programu klienckiego (PTT naprawdę nadaje!).
-- **Log** – komendy ustawiające, nieobsługiwane i wolne odpowiedzi; **Pokaż ramki CAT** dodaje surowy ruch.
+- **Log** – komendy ustawiające, nieobsługiwane i wolne odpowiedzi; **Pokaż ramki CAT** dodaje surowy ruch. **Zapisz log…** tworzy jeden plik z ustawieniami i całym logiem, gotowy do wysłania ([szczegóły](PL-Problemy#zgłaszanie-problemu)).
 - **Start automatycznie** – łączenie po uruchomieniu; czeka na interfejs USB (próba co 5 s).
 
 ## Ustawienia (⌘,)

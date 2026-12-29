@@ -82,7 +82,9 @@ public enum RigctlProtocol {
         // niektóre wersje Hamlib dodają VFO jako pierwszy argument (np. "F VFOA 14074000") – pomijamy go
         let vfoNames: Set<String> = ["VFOA", "VFOB", "VFOC", "currVFO", "VFO", "Main", "Sub",
                                      "MainA", "MainB", "SubA", "SubB", "TX", "RX", "MEM", "None"]
-        if let first = args.first, vfoNames.contains(first), cmd != "V" {
+        // („R None” to simplex, a nie nazwa VFO)
+        if let first = args.first, vfoNames.contains(first), cmd != "V",
+           !(cmd == "R" && first == "None" && args.count == 1) {
             args.removeFirst()
         }
 

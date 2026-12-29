@@ -2,6 +2,14 @@
 
 All CAT2RIG versions. Downloads: [Releases](https://github.com/SP5XTF/CAT2RIG/releases).
 
+## 1.10.2
+- **Save log…** (main window and Help menu): one text file with settings, the CAT2RIG log and the end of the
+  Hamlib log, for testers to send. The log is now also kept in `~/Library/Logs/CAT2RIG/cat2rig.log`
+  (about 3 MB plus one older file), so entries survive a freeze or a restart
+- **Fix: `R None`** (repeater simplex) was answered with `RPRT -1` and never reached the radio
+- Removed unused code, a stale translation and stray files; corrected outdated README and wiki pages
+- 7 new tests (125 total)
+
 ## 1.10.1
 - **Repeater shift and offset** (requested for QSO Studio): `R +` / `R -` / `R None`, `r`
   (Icom `0F 12` / `0F 11` / `0F 10`), `O <Hz>`, `o` (Icom `0D`, 3 bytes BCD in 100 Hz units)

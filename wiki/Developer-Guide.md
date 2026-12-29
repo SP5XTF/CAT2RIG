@@ -15,6 +15,8 @@ Sources/CAT2RIGCore/
   RigctlProtocol.swift    rigctld commands and \dump_state
   RigctlServer.swift      TCP server (Network.framework)
   Localization.swift      L() helper
+  Meters.swift            S-meter and power calibration
+  DiagnosticLog.swift     log file and the report testers send (Save log…)
   ProjectLinks.swift      GitHub URLs (repository, wiki, releases, issues)
 Sources/CAT2RIG/          SwiftUI app (window, help, settings)
 Tests/CAT2RIGCoreTests/   XCTest with simulated radios

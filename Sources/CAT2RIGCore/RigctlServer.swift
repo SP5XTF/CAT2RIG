@@ -28,9 +28,6 @@ public final class RigctlServer: @unchecked Sendable {
     /// Wywoływane, gdy serwer zacznie nasłuchiwać; argument = faktyczny port TCP.
     public var onReady: ((UInt16) -> Void)?
 
-    /// Faktyczny port nasłuchu (przydatne przy porcie 0 = dowolny wolny).
-    public var listeningPort: UInt16? { listener.port?.rawValue }
-
     /// port 0 = system wybierze wolny port (używane w testach).
     public init(rig: RigBackend, port: UInt16, lan: Bool, log: @escaping (String) -> Void = { _ in }) throws {
         // TCP_NODELAY: krótkie odpowiedzi rigctl idą od razu (bez algorytmu Nagle'a)

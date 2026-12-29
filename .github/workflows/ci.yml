@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: macos-15          # Apple Silicon (arm64)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Hamlib
+        uses: actions/cache@v4
+        with:
+          path: vendor/hamlib
+          key: hamlib-arm64-${{ hashFiles('scripts/build_hamlib.sh') }}
+
+      - name: Build Hamlib (arm64)
+        run: bash scripts/build_hamlib.sh
+
+      - name: Swift version
+        run: swift --version
+
+      - name: Run tests
+        run: swift test --arch arm64
+
+      - name: Build CAT2RIG.app
+        run: bash build_app.sh
+
+      - name: Package app
+        run: |
+          ditto -c -k --keepParent CAT2RIG.app CAT2RIG-macOS.zip
+          SKIP_BUILD=1 bash build_dmg.sh
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CAT2RIG-macOS-arm64
+          path: |
+            CAT2RIG-macOS.zip
+            CAT2RIG-*.dmg

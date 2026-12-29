@@ -3,7 +3,6 @@
 "%@ zajęty? %@" = "%@ busy? %@";
 "(koniec sesji)" = "(end of session)";
 "(nie wybrano portu)" = "(no port selected)";
-"(nieobsługiwana komenda)" = "(unsupported command)";
 "Adres CI-V:" = "CI-V address:";
 "Autostart anulowany" = "Auto-start cancelled";
 "Autostart: %@ – ponowię za 5 s" = "Auto-start: %@ – retrying in 5 s";
@@ -101,3 +100,9 @@
 "(nieobsługiwana komenda – kolejne takie zapytania nie będą logowane)" = "(unsupported command – further identical requests will not be logged)";
 "port %@" = "port %@";
 "Uwaga: nie udało się przywrócić VFO A po ustawieniu częstotliwości nadawania" = "Warning: could not restore VFO A after setting the TX frequency";
+"Zapisz log…" = "Save log…";
+"Zapisuje jeden plik z ustawieniami i logiem do wysłania autorowi programu. Przed powtórzeniem problemu zaznacz „Pokaż ramki CAT”." = "Saves one file with your settings and the log, ready to send to the author. Tick “Show CAT frames” before you reproduce the problem.";
+"Nie udało się zapisać logu: %@" = "Could not save the log: %@";
+"Log zapisany" = "Log saved";
+"Wyślij plik %@ autorowi programu albo dołącz go do zgłoszenia na GitHubie (zgłoszenia są publiczne). Plik zawiera ustawienia CAT2RIG, log komend i adresy połączonych programów." = "Send the file %@ to the author or attach it to a GitHub issue (issues are public). It contains your CAT2RIG settings, the command log and the addresses of connected programs.";
+"Otwórz zgłoszenie na GitHubie" = "Open a GitHub issue";

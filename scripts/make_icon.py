@@ -4,7 +4,6 @@
 #                                  pełne kwadratowe warstwy, system sam przycina je do swojego kształtu
 #                                  i wypełnia nimi cały kafelek (bez białej ramki w Docku).
 #  Resources/AppIcon.icns        – klasyczna ikona dla macOS 13–15 (siatka 824 px na płótnie 1024).
-#  Resources/AppIcon-1024.png    – podgląd klasycznej ikony.
 #  docs/icon.png                 – podgląd, jak ikona wygląda w macOS 26+.
 import json
 import os
@@ -108,7 +107,6 @@ ImageDraw.Draw(mask).rounded_rectangle([s(100), s(100), s(924), s(924)], radius=
 legacy.paste(gradient(), (0, 0), mask)
 legacy.alpha_composite(fg)
 legacy = legacy.resize((1024, 1024), Image.LANCZOS)
-legacy.save(os.path.join(ROOT, "Resources/AppIcon-1024.png"))
 legacy.save(os.path.join(ROOT, "Resources/AppIcon.icns"),
             sizes=[(16, 16), (32, 32), (64, 64), (128, 128), (256, 256), (512, 512), (1024, 1024)])
 

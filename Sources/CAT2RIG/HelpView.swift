@@ -169,6 +169,10 @@ enum HelpContent {
         komendy nieobsługiwane i odpowiedzi trwające co najmniej 300 ms („Wolna odpowiedź radia”).
         • **Pokaż ramki CAT** – dodatkowo wszystkie komendy oraz bajty wysyłane do radia (`TX`) \
         i odbierane z niego (`RX`). Dla Yaesu i Kenwood widać je jako tekst.
+        • **Zapisz log…** – jeden plik z ustawieniami i logiem do wysłania autorowi programu. \
+        Najpierw zaznacz „Pokaż ramki CAT” i powtórz problem. Po zawieszeniu uruchom CAT2RIG \
+        ponownie i wtedy zapisz log – wcześniejsze wpisy zostają. W pliku są też adresy \
+        połączonych programów.
         """),
         HelpSection(title: "Autostart i logowanie", body: """
         **Start automatycznie** – po uruchomieniu CAT2RIG łączy się z radiem z ostatnimi \
@@ -203,7 +207,7 @@ enum HelpContent {
         (ponad 300 modeli; numer to numer modelu z `rigctl -l`). Port, prędkość, bity stopu, RTS/CTS, \
         adres CI-V i PTT ustawiasz tak samo jak dla wbudowanych sterowników.
 
-        • **Wbudowany** – szybkie, przetestowane sterowniki CAT2RIG (zalecane dla radii z listy).
+        • **Wbudowany** – szybkie, przetestowane sterowniki CAT2RIG (zalecane dla radiów z listy).
         • **Hamlib** – radia spoza listy albo porównanie, gdy wbudowany sterownik nie działa.
         • Model **Hamlib Dummy** to symulator radia – pozwala sprawdzić WSJT-X bez radia i bez portu.
         • Komunikaty Hamlib trafiają do pliku `~/Library/Logs/CAT2RIG/hamlib.log` (błędy zawsze, \
@@ -219,7 +223,7 @@ enum HelpContent {
         [Wiki projektu](https://github.com/SP5XTF/CAT2RIG/wiki/PL-Strona-glowna). \
         Nowe wersje: [github.com/SP5XTF/CAT2RIG/releases](https://github.com/SP5XTF/CAT2RIG/releases). \
         Problem lub pomysł? [Zgłoś go na GitHubie](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) \
-        – najlepiej z logiem przy zaznaczonym „Pokaż ramki CAT”.
+        i dołącz plik z **Zapisz log…**.
         """),
     ]
 
@@ -316,6 +320,10 @@ enum HelpContent {
         commands and responses taking 300 ms or more (“Slow radio response”).
         • **Show CAT frames** – also every command and the bytes sent to (`TX`) and received from \
         (`RX`) the radio; shown as text for Yaesu and Kenwood.
+        • **Save log…** – one file with your settings and the log to send to the author. Tick \
+        “Show CAT frames” and reproduce the problem first. After a freeze start CAT2RIG again and \
+        save the log then – earlier entries are kept. The file also contains the addresses of \
+        connected programs.
         """),
         HelpSection(title: "Auto-start and login", body: """
         **Start automatically** – on launch CAT2RIG connects with the last settings; if the USB \
@@ -365,7 +373,7 @@ enum HelpContent {
         [project wiki](https://github.com/SP5XTF/CAT2RIG/wiki). \
         New versions: [github.com/SP5XTF/CAT2RIG/releases](https://github.com/SP5XTF/CAT2RIG/releases). \
         A problem or an idea? [Report it on GitHub](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) \
-        – ideally with the log while “Show CAT frames” is ticked.
+        and attach the file from **Save log…**.
         """),
     ]
 }

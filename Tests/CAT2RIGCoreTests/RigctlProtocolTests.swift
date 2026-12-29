@@ -165,6 +165,9 @@ final class RigctlProtocolTests: XCTestCase {
         XCTAssertEqual(radio.duplex, 0x12)
         XCTAssertEqual(cmd("R None"), "RPRT 0\n")
         XCTAssertEqual(radio.duplex, 0x10)
+        XCTAssertEqual(cmd("R +"), "RPRT 0\n")
+        XCTAssertEqual(cmd("R VFOA None"), "RPRT 0\n", "nazwa VFO przed argumentem")
+        XCTAssertEqual(radio.duplex, 0x10)
         XCTAssertEqual(cmd("\\set_rptr_shift -"), "RPRT 0\n")
         XCTAssertEqual(cmd("\\get_rptr_shift"), "-\n")
 

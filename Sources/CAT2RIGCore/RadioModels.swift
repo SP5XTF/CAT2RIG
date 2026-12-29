@@ -25,7 +25,7 @@ public struct RadioModel: Identifiable, Hashable {
     public let icomDataMode: Bool
     /// Tekstowe protokoły: liczba cyfr częstotliwości w FA.
     public let freqDigits: Int
-    /// Numer modelu w Hamlib (`rigctl -l`) – do dokumentacji i przyszłego sterownika Hamlib.
+    /// Numer modelu w Hamlib (`rigctl -l`) – po przełączeniu sterownika na Hamlib wybierany jest ten sam model.
     /// 0 = brak odpowiednika (np. „inny model CI-V”).
     public let hamlibID: Int
     /// Sprawdzone na prawdziwym radiu (a nie tylko na symulatorze protokołu).

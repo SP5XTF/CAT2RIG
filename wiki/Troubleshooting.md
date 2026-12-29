@@ -17,10 +17,20 @@ Tick **Show CAT frames** in CAT2RIG first – the log then shows everything sent
 | Radio not on the model list | set **Driver: Hamlib** and pick it from the Hamlib menu ([Hamlib driver](Hamlib-Driver)) |
 | Built-in driver misbehaves | try the same radio with **Driver: Hamlib** and report the difference |
 | *Hamlib not available* | the app was built without Hamlib – download the release DMG or run `bash scripts/build_hamlib.sh` |
-| S / PO meter shows “—” | the radio (or driver) doesn't report the value – e.g. IC-706MKIIG has no power meter, Kenwood/Elecraft meters only via Hamlib |
+| S / PO meter shows “—” | the radio (or driver) doesn't report the value – e.g. Kenwood/Elecraft meters work only via Hamlib |
 
 ## Log codes
 `RPRT 0` OK · `-1` invalid argument · `-5` radio not responding · `-9` rejected by the radio · `-11` command not supported
 
 ## Reporting a problem
-[Open an issue](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) with: CAT2RIG version (bottom of the window), macOS version, radio model, interface, baud rate, PTT settings in CAT2RIG and the client, and the log with *Show CAT frames* ticked (with the Hamlib driver also `~/Library/Logs/CAT2RIG/hamlib.log`).
+[Open an issue](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) with: CAT2RIG version (bottom of the window), macOS version, interface, the client program and its PTT setting, and the log file:
+
+1. Tick **Show CAT frames** and reproduce the problem.
+2. Click **Save log…** at the bottom of the window (or *Help → Save log…*) and choose where to save it.
+3. Attach the file `CAT2RIG-log-….txt` to the issue or send it to the author.
+
+If CAT2RIG froze or was closed, start it again and save the log then – entries from earlier sessions are kept (since 1.10.2).
+
+The file contains the CAT2RIG version, macOS version and Mac model, your radio and port settings, the CAT2RIG log (time, commands, frequencies, addresses of connected programs) and the end of the Hamlib log. It does not contain the USB serial number as a separate entry, but a port name such as `/dev/cu.usbserial-A1B2` may include it. Your home folder path is shortened to `~`. GitHub issues are public.
+
+The log itself is in `~/Library/Logs/CAT2RIG/cat2rig.log` (up to about 3 MB, older entries in `cat2rig.old.log`).

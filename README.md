@@ -22,7 +22,7 @@
 ---
 
 <p align="center">
-<img width="692" height="829" alt="Zrzut ekranu 2026-12-20 o 23 01 12" src="https://github.com/user-attachments/assets/770c3449-5621-4c89-a327-7ffd496c0fbe" />
+<img width="692" height="829" alt="CAT2RIG main window" src="https://github.com/user-attachments/assets/770c3449-5621-4c89-a327-7ffd496c0fbe" />
 </p>
 
 ## Features
@@ -33,10 +33,10 @@
 - **DATA mode** (USB-D) on the IC-7300/705/7100/9700/7610 and Yaesu DATA-USB when the client asks for Data/Pkt
 - Live frequency updates (Icom CI-V transceive), automatic memory → VFO switch on Icom
 - **S-meter and power meter** – S1…S9+60 while receiving, output power while transmitting (Icom, Xiegu, Yaesu, FT-817 family, Hamlib); also available to clients as `l STRENGTH` / `l RFPOWER_METER`
-- **SCAN indicator**, **control test** (set frequency / key PTT without a client), **log** of client commands and raw CAT frames
+- **SCAN indicator**, **control test** (set frequency / key PTT without a client), **log** of client commands and raw CAT frames, also kept in a file that one click (**Save log…**) turns into a report to send
 - **Hamlib included** – switch *Driver* to Hamlib for any of its 300+ radios, nothing to install (built-in drivers stay the default)
 - **Auto-start**, **launch at macOS login**, built-in **help**, **English and Polish** UI
-- Native SwiftUI app, no Python, Hamlib built in, 118 unit and integration tests
+- Native SwiftUI app, no Python, Hamlib built in, 125 unit and integration tests
 
 ## Supported radios
 
@@ -84,7 +84,7 @@
 | QRP Labs | QDX/QCX/QMX | Kenwood CAT |  | 9600 | ✓ | – | 2052 |  |
 | DL2MAN | (tr)uSDX | Kenwood CAT |  | 38400 | ✓ | – | 2055 |  |
 
-**Verified** = tested on a real radio; the others were tested with protocol simulators. CI-V addresses and baud rates are factory defaults – check your radio's menu. *Hamlib #* is the model number in `rigctl -l`. Reports from owners are very welcome – [open an issue](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) with the CAT frames log.
+**Verified** = tested on a real radio; the others were tested with protocol simulators. CI-V addresses and baud rates are factory defaults – check your radio's menu. *Hamlib #* is the model number in `rigctl -l`. Reports from owners are very welcome – [open an issue](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) with the file from **Save log…** (tick *Show CAT frames* and reproduce the problem first).
 
 ### Other radios via Hamlib
 

@@ -15,7 +15,6 @@ final class NullTransport: SerialTransport {
 final class HamlibRig: PolledSerialRig, @unchecked Sendable {
     private let lib: HamlibLibrary
     private let rig: OpaquePointer
-    let hamlibModel: Int
     private let extrasLock = NSLock()
     private var _extras = RigExtras()
     private let hasSMeter: Bool
@@ -57,15 +56,14 @@ final class HamlibRig: PolledSerialRig, @unchecked Sendable {
             _ = lib.rigCleanup(rig)
             throw SerialError.open("Hamlib: \(msg)")
         }
-        return HamlibRig(library: lib, rig: rig, model: model, pttMethod: pttMethod,
+        return HamlibRig(library: lib, rig: rig, pttMethod: pttMethod,
                          pollInterval: pollInterval, log: log)
     }
 
-    private init(library: HamlibLibrary, rig: OpaquePointer, model: Int, pttMethod: PTTMethod,
+    private init(library: HamlibLibrary, rig: OpaquePointer, pttMethod: PTTMethod,
                  pollInterval: TimeInterval, log: @escaping (String) -> Void) {
         self.lib = library
         self.rig = rig
-        self.hamlibModel = model
         self.hasSMeter = library.rigHasGetLevel(rig, HamlibLibrary.levelStrength) != 0
         self.hasPowerMeter = library.rigHasGetLevel(rig, HamlibLibrary.levelPowerMeter) != 0
         super.init(transport: NullTransport(), pttTransport: nil, pollInterval: pollInterval,

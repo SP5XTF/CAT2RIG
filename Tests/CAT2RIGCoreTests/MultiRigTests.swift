@@ -255,7 +255,7 @@ final class RadioModelTests: XCTestCase {
 final class ProjectLinksTests: XCTestCase {
     func testLinksPointToRepository() {
         let all = [ProjectLinks.repository, ProjectLinks.wiki, ProjectLinks.wikiPL,
-                   ProjectLinks.releases, ProjectLinks.newIssue, ProjectLinks.wikiGit]
+                   ProjectLinks.releases, ProjectLinks.newIssue]
         for url in all {
             XCTAssertEqual(url.scheme, "https", url.absoluteString)
             XCTAssertEqual(url.host, "github.com", url.absoluteString)

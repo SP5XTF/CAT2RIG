@@ -1,2 +1,19 @@
-.DS_Store
+# Swift Package Manager / Xcode
+.build/
+.swiftpm/
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+Package.resolved
+
+# zbudowana aplikacja i paczki
+CAT2RIG.app/
+*.zip
+*.dmg
+
+# Hamlib budowany lokalnie (scripts/build_hamlib.sh)
+build/
+vendor/
+
+# macOS
 .DS_Store

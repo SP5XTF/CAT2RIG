@@ -29,7 +29,7 @@ public final class HamlibLibrary: @unchecked Sendable {
     // MARK: stałe z rig.h
     static let vfoCurrent: UInt32 = 1 << 29            // RIG_VFO_CURR
     static let passbandNoChange: Int = -1              // RIG_PASSBAND_NOCHANGE
-    static let debugNone: Int32 = 0, debugErr: Int32 = 2, debugTrace: Int32 = 5
+    static let debugErr: Int32 = 2, debugTrace: Int32 = 5
     static let levelStrength: UInt64 = 1 << 30          // RIG_LEVEL_STRENGTH (int, dB wzgl. S9)
     static let levelPowerMeter: UInt64 = 1 << 32        // RIG_LEVEL_RFPOWER_METER (float 0…1)
     static let vfoA: UInt32 = 1 << 0, vfoB: UInt32 = 1 << 1              // RIG_VFO_A / RIG_VFO_B
@@ -83,7 +83,6 @@ public final class HamlibLibrary: @unchecked Sendable {
     /// np. "Hamlib 4.7.2"
     public let version: String
 
-    private let handle: UnsafeMutableRawPointer
     /// Hamlib nie jest bezpieczny wielowątkowo na poziomie globalnym (lista modeli, debug).
     let globalLock = NSLock()
 
@@ -171,7 +170,6 @@ public final class HamlibLibrary: @unchecked Sendable {
             return nil
         }
 
-        self.handle = h
         self.path = path
         self.rigInit = rigInit
         self.rigOpen = rigOpen
@@ -222,7 +220,6 @@ public final class HamlibLibrary: @unchecked Sendable {
 
     // MARK: lista modeli
 
-    /// Wszystkie modele Hamlib, posortowane wg producenta i nazwy.
     /// Plik z logiem Hamlib (do zgłoszeń błędów).
     public static let logURL: URL = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Logs/CAT2RIG/hamlib.log")
@@ -240,6 +237,7 @@ public final class HamlibLibrary: @unchecked Sendable {
         return fp
     }
 
+    /// Wszystkie modele Hamlib, posortowane wg producenta i nazwy.
     public lazy var models: [HamlibModelInfo] = {
         self.globalLock.lock(); defer { self.globalLock.unlock() }
         let box = HamlibModelBox()

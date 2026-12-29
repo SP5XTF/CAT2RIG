@@ -8,7 +8,6 @@ public enum CIV {
     static let setFreq: UInt8 = 0x05
     static let setMode: UInt8 = 0x06
     static let selectVFO: UInt8 = 0x07       // bez danych: przejście z trybu pamięci do VFO
-    static let selectMemory: UInt8 = 0x08
     static let meter: UInt8 = 0x15          // 15 02 = S-metr, 15 11 = moc
     static let dataMode: UInt8 = 0x1A       // 1A 06 = tryb DATA (USB-D…)
     static let ptt: UInt8 = 0x1C            // 1C 00 = PTT (nie w IC-706)

@@ -39,8 +39,6 @@ public final class SerialPort: SerialTransport {
         self.path = path
     }
 
-    public var isOpen: Bool { fd >= 0 }
-
     /// exclusive = true: drugi program nie otworzy portu (dla portu CI-V).
     /// exclusive = false: port może być równocześnie otwarty przez inny program
     /// (dla portu PTT, który Hamlib/WSJT-X też otwiera).
@@ -167,7 +165,6 @@ public final class SerialPort: SerialTransport {
 }
 
 // MARK: - Rozpoznawanie interfejsu USB niezależnie od nazwy portu
-
 
 /// Port szeregowy z danymi urządzenia USB. Nazwy /dev/cu.* potrafią się zmienić po restarcie
 /// albo po podłączeniu do innego gniazda USB – identyfikator (VID:PID:numer seryjny:interfejs)

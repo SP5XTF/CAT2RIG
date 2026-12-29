@@ -4,9 +4,9 @@
 
 🇵🇱 [Wersja polska](PL-Strona-glowna)
 
-## What's new in 1.7.0
-- **Hamlib built in** – switch *Driver* to Hamlib for any of 300+ radios, nothing to install → [Hamlib driver](Hamlib-Driver)
-- **S-meter and power meter** in the main window → [Configuration](Configuration#window)
+## What's new in 1.10
+- **Save log…** – one file with settings and log to send when something doesn't work → [Reporting a problem](Troubleshooting#reporting-a-problem)
+- **Split, CTCSS, repeater shift and satellite commands** for programs such as QSO Studio (Icom/Xiegu and Hamlib drivers)
 
 All versions: [Changelog](Changelog) · Downloads: [Releases](https://github.com/SP5XTF/CAT2RIG/releases)
 

@@ -14,7 +14,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SP5XTF/CAT2RIG/actions/workflows/ci.yml"><img src="https://github.com/SP5XTF/CAT2RIG/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/SP5XTF/CAT2RIG/releases/latest"><img src="https://img.shields.io/github/v/release/SP5XTF/CAT2RIG" alt="Wydanie"></a>
   <img src="https://img.shields.io/badge/macOS-13%2B-blue" alt="macOS 13+">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licencja-MIT-green" alt="MIT"></a>
@@ -22,7 +21,9 @@
 
 ---
 
-![Okno główne CAT2RIG](docs/screenshot.png)
+<p align="center">
+<img width="692" height="829" alt="Okno główne CAT2RIG" src="https://github.com/user-attachments/assets/770c3449-5621-4c89-a327-7ffd496c0fbe" />
+</p>
 
 ## Możliwości
 
@@ -32,10 +33,10 @@
 - **Tryb DATA** (USB-D) w IC-7300/705/7100/9700/7610 oraz DATA-USB w Yaesu, gdy klient wybierze Data/Pkt
 - Zmiany częstotliwości na bieżąco (CI-V transceive), automatyczne przełączanie pamięć → VFO w Icomach
 - **S-metr i miernik mocy** – S1…S9+60 podczas odbioru, moc podczas nadawania (Icom, Xiegu, Yaesu, rodzina FT-817, Hamlib); dostępne też dla klientów jako `l STRENGTH` / `l RFPOWER_METER`
-- **Wskaźnik SCAN**, **test sterowania** (częstotliwość i PTT bez programu klienckiego), **log** komend klientów i surowych ramek CAT
+- **Wskaźnik SCAN**, **test sterowania** (częstotliwość i PTT bez programu klienckiego), **log** komend klientów i surowych ramek CAT, zapisywany też do pliku, który jednym kliknięciem (**Zapisz log…**) przygotujesz do wysłania
 - **Hamlib w zestawie** – przełącz *Sterownik* na Hamlib, żeby użyć dowolnego z ponad 300 radiów, bez instalowania czegokolwiek (domyślne zostają sterowniki wbudowane)
 - **Autostart**, **uruchamianie przy logowaniu do macOS**, wbudowana **pomoc**, interfejs **po polsku i po angielsku**
-- Natywna aplikacja SwiftUI – bez Pythona i Hamlib w zestawie; 118 testów jednostkowych i integracyjnych
+- Natywna aplikacja SwiftUI – bez Pythona, z Hamlib w zestawie; 125 testów jednostkowych i integracyjnych
 
 ## Obsługiwane radia
 
@@ -83,7 +84,7 @@
 | QRP Labs | QDX/QCX/QMX | Kenwood CAT |  | 9600 | ✓ | – | 2052 |  |
 | DL2MAN | (tr)uSDX | Kenwood CAT |  | 38400 | ✓ | – | 2055 |  |
 
-**Sprawdzone** = przetestowane na prawdziwym radiu; pozostałe przetestowano na symulatorach protokołów. Adresy CI-V i prędkości to wartości fabryczne – sprawdź menu radia. *Hamlib nr* to numer modelu w `rigctl -l`. Zgłoszenia od właścicieli są bardzo mile widziane – [zgłoś issue](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) z logiem ramek CAT.
+**Sprawdzone** = przetestowane na prawdziwym radiu; pozostałe przetestowano na symulatorach protokołów. Adresy CI-V i prędkości to wartości fabryczne – sprawdź menu radia. *Hamlib nr* to numer modelu w `rigctl -l`. Zgłoszenia od właścicieli są bardzo mile widziane – [zgłoś issue](https://github.com/SP5XTF/CAT2RIG/issues/new/choose) z plikiem z **Zapisz log…** (przedtem zaznacz *Pokaż ramki CAT* i powtórz problem).
 
 ### Inne radia przez Hamlib
 

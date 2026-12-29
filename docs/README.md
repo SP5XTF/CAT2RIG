@@ -1,5 +1,5 @@
 Obrazy do README:
 
 - `icon.png` – ikona aplikacji (generowana: `python3 scripts/make_icon.py`)
-- `screenshot.png` – zrzut okna głównego. Zrób: ⌘⇧4, spacja, kliknij okno CAT2RIG,
-  zapisz jako `docs/screenshot.png`.
+
+Zrzut okna głównego w README i wiki jest hostowany na GitHubie (`github.com/user-attachments/…`), nie w repozytorium.

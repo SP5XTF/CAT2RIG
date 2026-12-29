@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UniformTypeIdentifiers
 import CAT2RIGCore
 
 @main
@@ -15,7 +16,7 @@ struct CAT2RIGApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .help) {
-                HelpMenuButton()
+                HelpMenuButton(model: model)
             }
         }
 
@@ -31,12 +32,13 @@ struct CAT2RIGApp: App {
 }
 
 /// Wersja z Info.plist (w .app) – przy `swift run` jej nie ma.
-var appVersionString: String {
-    let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-    return "CAT2RIG " + (v ?? "dev")
+var appVersion: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
 }
+var appVersionString: String { "CAT2RIG " + appVersion }
 
 struct HelpMenuButton: View {
+    let model: BridgeModel
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
     var body: some View {
@@ -47,6 +49,7 @@ struct HelpMenuButton: View {
             openURL(LanguageSettings.effective == "en" ? ProjectLinks.wiki : ProjectLinks.wikiPL)
         }
         Button("Sprawdź nowe wersje…") { openURL(ProjectLinks.releases) }
+        Button("Zapisz log…") { model.saveDiagnosticReport() }
         Button("Zgłoś problem…") { openURL(ProjectLinks.newIssue) }
         Button("Strona projektu na GitHubie") { openURL(ProjectLinks.repository) }
     }
@@ -214,6 +217,7 @@ final class BridgeModel: ObservableObject {
     }
 
     init() {
+        DiagnosticLog.shared.write("===== \(appVersionString), macOS \(Self.macOSVersion) =====")
         Self.migrateSettingsFromCiv2Rig()
         selectedPort = defaults.string(forKey: "port") ?? ""
         let model = RadioModel.find(defaults.string(forKey: "model")) ?? .defaultModel
@@ -372,7 +376,9 @@ final class BridgeModel: ObservableObject {
         }
 
         let logger: (String) -> Void = { [weak self] msg in
-            Task { @MainActor in self?.appendLog(msg) }
+            // do pliku od razu z wątku radia – także wtedy, gdy okno się zawiesi
+            DiagnosticLog.shared.write(msg)
+            Task { @MainActor in self?.showInLog(msg) }
         }
 
         do {
@@ -549,6 +555,12 @@ final class BridgeModel: ObservableObject {
     }
 
     func appendLog(_ msg: String) {
+        DiagnosticLog.shared.write(msg)
+        showInLog(msg)
+    }
+
+    /// Tylko okno programu (do pliku wpis trafia osobno).
+    private func showInLog(_ msg: String) {
         let f = DateFormatter()
         f.dateFormat = "HH:mm:ss"
         logLines.append(LogLine(text: "\(f.string(from: Date()))  \(msg)"))
@@ -557,6 +569,93 @@ final class BridgeModel: ObservableObject {
 
     static func formatFreq(_ hz: Int) -> String {
         String(format: "%d.%03d.%03d", hz / 1_000_000, (hz / 1000) % 1000, hz % 1000)
+    }
+
+    // MARK: log do wysłania
+
+    private static var macOSVersion: String {
+        let v = ProcessInfo.processInfo.operatingSystemVersion
+        return "\(v.majorVersion).\(v.minorVersion).\(v.patchVersion)"
+    }
+
+    /// Model Maca, np. "Mac16,10".
+    private static var macModel: String {
+        var size = 0
+        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else { return "?" }
+        var buf = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("hw.model", &buf, &size, nil, 0) == 0 else { return "?" }
+        return String(cString: buf)
+    }
+
+    /// Port z danymi USB, bez numeru seryjnego (plik może trafić do publicznego zgłoszenia).
+    private func portDescription(_ path: String) -> String {
+        guard !path.isEmpty else { return "-" }
+        guard let i = portInfos[path] else { return "\(path) (not connected)" }
+        var parts = [path]
+        if let p = i.product { parts.append(p) }
+        if let v = i.vendorID, let p = i.productID { parts.append(String(format: "%04X:%04X", v, p)) }
+        if let n = i.interface { parts.append("interface \(n)") }
+        return parts.joined(separator: ", ")
+    }
+
+    /// Ustawienia i stan programu na początek pliku. Nazwy po angielsku, niezależnie od języka programu.
+    private func diagnosticHeader() -> [(name: String, value: String)] {
+        let radio = driver == "hamlib"
+            ? "\(hamlibInfo?.displayName ?? "?") (#\(hamlibModel))" : radioModel.displayName
+        return [
+            ("Version", appVersionString),
+            ("macOS", "\(Self.macOSVersion), \(Self.macModel)"),
+            ("Language", LanguageSettings.effective),
+            ("Driver", driver == "hamlib" ? (hamlib?.version ?? "Hamlib (not available)") : "built-in"),
+            ("Radio", radio),
+            ("Radio port", portDescription(selectedPort)),
+            ("Serial", "\(baud) bd, stop bits \(stopBits), RTS/CTS \(rtsCts ? "on" : "off")"),
+            ("CI-V address", showsCIV ? civAddr : "-"),
+            ("PTT", pttMethod.rawValue),
+            ("PTT port", pttPort.isEmpty ? "same as radio" : portDescription(pttPort)),
+            ("TCP port", "\(tcpPort), local network \(lan ? "on" : "off")"),
+            ("Auto-start", autoStart ? "on" : "off"),
+            ("Show CAT frames", debugFrames ? "on" : "off"),
+            ("State", running ? "\(statusText) \(freqText) \(modeText)" : statusText),
+            ("Available ports", ports.isEmpty ? "-" : ports.map(portDescription).joined(separator: " | ")),
+        ]
+    }
+
+    /// Zapisuje jeden plik z ustawieniami i logiem (menu Pomoc i przycisk w oknie).
+    func saveDiagnosticReport() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.plainText]
+        panel.nameFieldStringValue = DiagnosticLog.reportFileName(version: appVersion)
+        panel.directoryURL = FileManager.default.urls(for: .desktopDirectory, in: .userDomainMask).first
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let header = diagnosticHeader()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let text = DiagnosticLog.shared.report(header: header, hamlibLog: HamlibLibrary.logURL)
+            var failure: String?
+            do {
+                try Data(text.utf8).write(to: url, options: .atomic)
+            } catch {
+                failure = error.localizedDescription
+            }
+            let message = failure
+            Task { @MainActor in self?.diagnosticReportSaved(url, failure: message) }
+        }
+    }
+
+    private func diagnosticReportSaved(_ url: URL, failure: String?) {
+        if let failure = failure {
+            errorMessage = L("Nie udało się zapisać logu: %@", failure)
+            return
+        }
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+        let alert = NSAlert()
+        alert.messageText = L("Log zapisany")
+        alert.informativeText = L("Wyślij plik %@ autorowi programu albo dołącz go do zgłoszenia na GitHubie (zgłoszenia są publiczne). Plik zawiera ustawienia CAT2RIG, log komend i adresy połączonych programów.", url.lastPathComponent)
+        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: L("Otwórz zgłoszenie na GitHubie"))
+        if alert.runModal() == .alertSecondButtonReturn {
+            NSWorkspace.shared.open(ProjectLinks.newIssue)
+        }
     }
 }
 
@@ -777,6 +876,12 @@ struct ContentView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer()
+                Button {
+                    m.saveDiagnosticReport()
+                } label: {
+                    Label("Zapisz log…", systemImage: "square.and.arrow.up")
+                }
+                .help("Zapisuje jeden plik z ustawieniami i logiem do wysłania autorowi programu. Przed powtórzeniem problemu zaznacz „Pokaż ramki CAT”.")
                 Link(destination: LanguageSettings.effective == "en" ? ProjectLinks.wiki : ProjectLinks.wikiPL) {
                     Label("Wiki", systemImage: "book")
                 }
@@ -800,6 +905,7 @@ struct ContentView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
             m.stop(wait: true)
+            DiagnosticLog.shared.flush()
         }
     }
 }

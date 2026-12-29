@@ -1,0 +1,66 @@
+name: Release
+
+# Wydanie:  git tag v1.8.0 && git push origin v1.8.0
+# Opis wydania: docs/releases/<tag>.md, a gdy go brak – sekcja "## X.Y.Z" z CHANGELOG.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-15          # Apple Silicon (arm64)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Hamlib
+        uses: actions/cache@v4
+        with:
+          path: vendor/hamlib
+          key: hamlib-arm64-${{ hashFiles('scripts/build_hamlib.sh') }}
+
+      - name: Build Hamlib (arm64)
+        run: bash scripts/build_hamlib.sh
+
+      - name: Run tests
+        run: swift test --arch arm64
+
+      - name: Build CAT2RIG.app
+        run: VERSION="${GITHUB_REF_NAME#v}" bash build_app.sh
+
+      - name: Package app (zip)
+        run: ditto -c -k --keepParent CAT2RIG.app "CAT2RIG-${GITHUB_REF_NAME}-macOS-arm64.zip"
+
+      - name: Package app (dmg)
+        run: SKIP_BUILD=1 bash build_dmg.sh
+
+      - name: Release notes
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          if [ -f "docs/releases/${GITHUB_REF_NAME}.md" ]; then
+            cp "docs/releases/${GITHUB_REF_NAME}.md" notes.md
+            exit 0
+          fi
+          awk -v h="## $V" '$0==h{f=1;next} /^## /{f=0} f' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "Release $V" > notes.md; fi
+          cat >> notes.md <<'NOTES'
+
+          ---
+          **Install:** open the **.dmg** and drag **CAT2RIG** to **Applications** (Apple Silicon Macs).
+          The app is not notarized – on first launch right-click it → **Open** → **Open**,
+          or run `xattr -dr com.apple.quarantine /Applications/CAT2RIG.app`.
+
+          **Instalacja:** otwórz plik **.dmg** i przeciągnij **CAT2RIG** do **Programów** (Maki z Apple Silicon).
+          Przy pierwszym uruchomieniu: prawy przycisk → **Otwórz** → **Otwórz**.
+          NOTES
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: CAT2RIG ${{ github.ref_name }}
+          body_path: notes.md
+          files: |
+            CAT2RIG-*.dmg
+            CAT2RIG-${{ github.ref_name }}-macOS-arm64.zip
